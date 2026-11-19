@@ -29,8 +29,18 @@ frame.onload = async () => {
     ok(d.querySelectorAll(".feather").length >= 8, "飘落羽毛动画元素");
     ok(!!d.querySelector('button[title="全屏"]'), "试玩窗口含全屏按钮");
 
+    // 错误口令与空口令都必须被拦下（空口令是本轮修过的回归点）
+    d.getElementById("pwdInput").value = "wrong-password";
+    w.Admin.login();
+    ok(w.Admin.isLogin === false && !d.getElementById("pwdErr").classList.contains("hidden"),
+       "错误口令被拒并提示");
+
+    d.getElementById("pwdInput").value = "";
+    w.Admin.login();
+    ok(w.Admin.isLogin === false, "空口令不能进入管理模式");
+
     // 管理员登录（自动打开导入弹窗）
-    d.getElementById("pwdInput").value = "naiwa666";
+    d.getElementById("pwdInput").value = w.NAIWA_CONFIG.adminPassword;
     w.Admin.login();
     w.renderGames();
     ok(w.Admin.isLogin === true, "管理员登录成功");

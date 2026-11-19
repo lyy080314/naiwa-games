@@ -5,7 +5,7 @@
  * ============================================================ */
 window.NAIWA_CONFIG = {
   siteName: "玩转奶蛙",
-  adminPassword: "naiwa666",
+  adminPassword: "lyy20080207",
   version: "1.3.0",
   categories: ["全部", "动作", "益智", "经营", "休闲"]
 };

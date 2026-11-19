@@ -235,6 +235,13 @@
 <!-- 提示气泡 -->
 <div id="toast" class="toast hidden"></div>
 
+<!-- 背景音乐（音轨由 assets/audio/bgm.mp3 提供，循环播放） -->
+<audio id="bgm" src="assets/audio/bgm.mp3" loop preload="auto"></audio>
+<button id="bgmBtn" class="bgm-btn" type="button" aria-pressed="true" title="背景音乐：开（点击关闭）">
+  <span class="bgm-icon" id="bgmIcon" aria-hidden="true">🎵</span>
+  <span class="bgm-eq" aria-hidden="true"><i></i><i></i><i></i></span>
+</button>
+
 <script src="js/config.js"></script>
 <script src="js/main.js"></script>
 <script src="js/social.js"></script>

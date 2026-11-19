@@ -60,7 +60,7 @@ const DEFAULT_GAMES = [
 
 const STORE_GAMES  = "naiwa_games_v1";   // 用户游戏（含导入）
 const STORE_PWD    = "naiwa_admin_pwd";  // 管理员密码（本地配置可覆盖）
-const DEFAULT_PWD  = (window.NAIWA_CONFIG && window.NAIWA_CONFIG.adminPassword) || "naiwa666";
+const DEFAULT_PWD  = (window.NAIWA_CONFIG && window.NAIWA_CONFIG.adminPassword) || "";  // 口令只在 config.js 一处维护
 const CATEGORIES   = (window.NAIWA_CONFIG && window.NAIWA_CONFIG.categories) || ["全部", "动作", "益智", "经营", "休闲"];
 const STORE_LOGIN  = "naiwa_admin_login";
 const COVER_POOL = [
@@ -130,6 +130,61 @@ function normalizeUrl(u) {
     return url.href;
   } catch (e) { return ""; }
 }
+
+/* ---------- 背景音乐 ---------- */
+const STORE_BGM = "naiwa_bgm_muted";
+const Bgm = {
+  el: null,
+  muted: localStorage.getItem(STORE_BGM) === "1",
+
+  init() {
+    this.el = $("bgm");
+    const btn = $("bgmBtn");
+    if (!this.el || !btn) return;
+    this.el.volume = 0.45;
+    btn.addEventListener("click", () => this.toggle());
+    this.el.addEventListener("play", () => this.updateUI());
+    this.el.addEventListener("pause", () => this.updateUI());
+    this.updateUI();
+    if (!this.muted) {
+      this.tryPlay();
+      // 被自动播放策略拦下时，等用户第一次交互再起播
+      const kick = () => { if (!this.muted && this.el.paused) this.tryPlay(); };
+      ["pointerdown", "keydown"].forEach(ev =>
+        window.addEventListener(ev, kick, { once: true, passive: true })
+      );
+    }
+  },
+
+  tryPlay() {
+    const p = this.el.play();
+    if (p && p.catch) p.catch(() => {});
+  },
+
+  toggle() {
+    this.muted = !this.muted;
+    localStorage.setItem(STORE_BGM, this.muted ? "1" : "0");
+    if (this.muted) {
+      this.el.pause();
+      toast("背景音乐已关闭 🔇");
+    } else {
+      this.tryPlay();
+      toast("背景音乐已开启 🎵");
+    }
+    this.updateUI();
+  },
+
+  updateUI() {
+    const btn = $("bgmBtn"), icon = $("bgmIcon");
+    if (!btn || !icon) return;
+    const playing = !this.muted && !this.el.paused;
+    btn.classList.toggle("muted", this.muted);
+    btn.classList.toggle("playing", playing);
+    btn.setAttribute("aria-pressed", String(!this.muted));
+    btn.title = this.muted ? "背景音乐：关（点击开启）" : "背景音乐：开（点击关闭）";
+    icon.textContent = this.muted ? "🔇" : "🎵";
+  }
+};
 
 /* ---------- 游戏列表渲染 ---------- */
 let keyword = "";
@@ -280,7 +335,7 @@ const Admin = {
   closePwd() { $("pwdModal").classList.add("hidden"); },
   login() {
     const v = $("pwdInput").value;
-    if (v === Store.getPassword()) {
+    if (v && v === Store.getPassword()) {
       this.isLogin = true;
       sessionStorage.setItem(STORE_LOGIN, "1");
       this.closePwd();
@@ -465,9 +520,11 @@ function bindEvents() {
 window.Store = Store;
 window.Player = Player;
 window.Admin = Admin;
+window.Bgm = Bgm;
 window.renderGames = renderGames;
 window.categoryOf = categoryOf;
 
 Admin.toggleAdminUI(Admin.isLogin);
 renderGames();
 bindEvents();
+Bgm.init();
