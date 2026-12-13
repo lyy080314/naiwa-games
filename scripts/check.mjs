@@ -171,6 +171,25 @@ const files = changedFiles();
   }
 }
 
+/* ---------- C8 自制游戏的存储键命名 ---------- */
+{
+  const dir = path.join(ROOT, "games");
+  const pages = fs.existsSync(dir) ? fs.readdirSync(dir).filter(f => f.endsWith(".html")) : [];
+  const bad8 = [];
+  for (const f of pages) {
+    const text = read(path.posix.join("games", f));
+    for (const m of text.matchAll(/const\s+(\w*KEY)\s*=\s*"([^"]+)"/g)) {
+      const [, name, val] = m;
+      if (name.startsWith("OLD")) continue;          // 旧键只读兼容，豁免
+      if (!val.startsWith("naiwa_")) continue;
+      if (!val.startsWith("naiwa_arcade_")) bad8.push(`games/${f} 的 ${name}="${val}"`);
+    }
+  }
+  report("C8", "自制游戏键名", bad8.length === 0, bad8.length
+    ? `${bad8[0]} 未以 naiwa_arcade_ 开头`
+    : `${pages.length} 个游戏页面的存储键均以 naiwa_arcade_ 开头`);
+}
+
 /* ---------- 汇总 ---------- */
 console.log(`玩转奶蛙 · 质量门禁（mode=${MODE}）`);
 console.log(out.join("\n"));

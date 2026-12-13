@@ -77,6 +77,13 @@ css/  js/  games/  docs/  tools/  assets/  scripts/  .githooks/
 **把关**：C7（规模），超出时打印警告并以非 0 退出。
 **由来**：仓库里长期积累的一大坨未提交改动，就是因为"一次改太多、不敢提交"。
 
+## R9 自制游戏的存储键必须带统一前缀
+
+`games/` 下每个页面的 `localStorage` 键，常量名不以 `OLD` 开头的，一律以 `naiwa_arcade_` 开头；旧键只做只读兼容，不再写入。
+
+**把关**：C8（键名规范）。
+**由来**：`games/spider.html` 曾用 `naiwa_spider_best_v2`，与另外四款的 `naiwa_arcade_*` 不一致，改键名时又有丢失老玩家记录的风险。
+
 ---
 
 ## 维护约定
