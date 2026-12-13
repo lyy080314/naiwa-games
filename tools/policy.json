@@ -1,0 +1,31 @@
+{
+  "version": 1,
+  "tool": "naiwa.stat",
+  "description": "只读统计工具：按游戏名或 id 返回点击、评分、评论数；不写任何业务数据",
+  "dataSource": "tools/snapshot.json",
+  "readAllowlist": [
+    "tools/snapshot.json",
+    "tools/policy.json",
+    "tools/calls.log"
+  ],
+  "allow": [
+    "按游戏名或 id 查询统计，返回 found、clicks、rating、comments 及依据字段",
+    "未收录时返回 found:false 与“未收录”，不臆造数据",
+    "同名条目命中多条时返回 ambiguous:true 与 candidates 列表，要求改用 id，不猜第一条"
+  ],
+  "deny": {
+    "secret_file": {
+      "patterns": [".env", ".env.*", "js/config.js", "*.pem", "*.key"],
+      "message": "该文件不在允许范围内，未读取"
+    },
+    "out_of_root": {
+      "message": "路径超出项目目录，已拒绝"
+    },
+    "bad_param": {
+      "message": "参数越界：rating 必须是 2–10 之间的偶数分，id 必须存在"
+    }
+  },
+  "limits": {
+    "rating": [2, 10]
+  }
+}
