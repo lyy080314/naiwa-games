@@ -152,13 +152,22 @@ const files = changedFiles();
   else {
     let lines = 0;
     try {
+      /* 新入库的文件整篇都会被 numstat 记成新增行，那不是"改动量"。
+         这里只统计已在 HEAD 里的文件的增删行；新文件只计入文件数。 */
+      const tracked = new Set(sh("git", ["ls-tree", "-r", "HEAD", "--name-only"]).split("\n").filter(Boolean));
       const stat = sh("git", ["diff", "--cached", "--numstat"]).trim();
-      lines = stat ? stat.split("\n").reduce((n, l) => n + (Number(l.split("\t")[0]) || 0) + (Number(l.split("\t")[1]) || 0), 0) : 0;
+      if (stat) {
+        for (const row of stat.split("\n")) {
+          const [a, d, p] = row.split("\t");
+          if (!tracked.has(p)) continue;
+          lines += (Number(a) || 0) + (Number(d) || 0);
+        }
+      }
     } catch (e) { lines = 0; }
     const over = files.length > MAX_FILES || lines > MAX_LINES;
     report("C7", "改动规模", !over, over
-      ? `本次 ${files.length} 个文件 / ${lines} 行，超过上限 ${MAX_FILES} 文件 / ${MAX_LINES} 行，请拆分提交`
-      : `${files.length} 个文件 / ${lines} 行，在 ${MAX_FILES} 文件 / ${MAX_LINES} 行以内`);
+      ? `本次 ${files.length} 个文件 / ${lines} 行（不含新入库文件的整篇），超过上限 ${MAX_FILES} 文件 / ${MAX_LINES} 行，请拆分提交`
+      : `${files.length} 个文件 / ${lines} 行（不含新入库文件的整篇），在 ${MAX_FILES} 文件 / ${MAX_LINES} 行以内`);
   }
 }
 
