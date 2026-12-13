@@ -1,0 +1,16 @@
+#!/bin/sh
+# 玩转奶蛙 · 提交前钩子
+# 安装：git config core.hooksPath .githooks
+# 作用：只检查已暂存内容；AGENTS.md 的 R1–R8 由 scripts/check.mjs 执行。
+# 不要用 git commit --no-verify 跳过；门禁本身有错时单独改 scripts/check.mjs 并写明理由。
+
+node scripts/check.mjs --staged
+status=$?
+
+if [ $status -ne 0 ]; then
+  echo ""
+  echo "提交被拦下：上面标 FAIL 的项要先修好，或者按 AGENTS.md 先改规则/检查再提交。"
+  exit 1
+fi
+
+exit 0

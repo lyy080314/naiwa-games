@@ -1,0 +1,173 @@
+#!/usr/bin/env node
+/* ============================================================
+ * 玩转奶蛙 · 质量门禁
+ * 用法：
+ *   node scripts/check.mjs            # 全量：检查工作区所有改动 + 未跟踪文件
+ *   node scripts/check.mjs --staged   # 只检查已暂存内容（提交前钩子用）
+ * 退出码：0 全部通过；1 有未通过项。
+ * 检查项对应 AGENTS.md 的 R1–R8，改规则时同步改这里。
+ * ============================================================ */
+import { execFileSync } from "node:child_process";
+import fs from "node:fs";
+import path from "node:path";
+
+const ROOT = process.cwd();
+const MODE = process.argv.includes("--staged") ? "staged" : "all";
+
+/* ---------- 规则配置（与 AGENTS.md 对应） ---------- */
+const ALLOW_PREFIX = [
+  "index.html", "test-run.html", "contract-test.html", "CONTEXT.md", "AGENTS.md", "README.md", ".gitignore",
+  "css/", "js/", "games/", "docs/", "tools/", "assets/", "scripts/", ".githooks/"
+];
+const DENY = [
+  { match: p => p.startsWith("dist/"), why: "dist/ 是部署副本，改它等于改影子" },
+  { match: p => p.startsWith("node_modules/"), why: "依赖目录不入库" },
+  { match: p => p.startsWith(".git/"), why: "仓库内部文件" },
+  { match: p => /(^|\/)\.env(\.|$)/.test(p), why: ".env 不入库" },
+  { match: p => /\.(zip|pem|key)$/i.test(p), why: "打包产物与密钥文件不入库" }
+];
+const SECRET_PATTERNS = [
+  /(password|passwd|pwd|secret|token|api[_-]?key)\s*[:=]\s*["'][^"']{6,}["']/i,
+  /-----BEGIN [A-Z ]*PRIVATE KEY-----/
+];
+const SECRET_EXEMPT = ["js/config.js"];          // 登记在案的已知债务
+const TEST_PAGES = ["test-run.html", "contract-test.html"];
+const MAX_FILES = 5;
+const MAX_LINES = 300;
+
+/* ---------- 工具 ---------- */
+const sh = (cmd, args) => execFileSync(cmd, args, { cwd: ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] });
+const read = f => fs.readFileSync(path.join(ROOT, f), "utf8");
+const exists = f => fs.existsSync(path.join(ROOT, f));
+const countOk = t => (t.match(/\bok\(/g) || []).length;
+
+const out = [];
+const bad = [];
+function report(id, name, ok, detail) {
+  out.push(`${ok ? "PASS" : "FAIL"} [${id}] ${name}${detail ? " —— " + detail : ""}`);
+  if (!ok) bad.push(`[${id}] ${name}：${detail}`);
+}
+
+/* ---------- 改动清单 ---------- */
+function changedFiles() {
+  if (MODE === "staged") {
+    return sh("git", ["diff", "--cached", "--name-only", "--diff-filter=ACMR"]).split("\n").filter(Boolean);
+  }
+  const tracked = sh("git", ["diff", "HEAD", "--name-only", "--diff-filter=ACMR"]).split("\n").filter(Boolean);
+  const untracked = sh("git", ["ls-files", "--others", "--exclude-standard"]).split("\n").filter(Boolean);
+  return [...new Set([...tracked, ...untracked])].sort();
+}
+
+const files = changedFiles();
+
+/* ---------- C1 路径白名单 / 禁止路径 ---------- */
+{
+  const denyHit = files.filter(f => DENY.some(d => d.match(f)));
+  const outside = files.filter(f => !ALLOW_PREFIX.some(p => f === p || f.startsWith(p)));
+  if (denyHit.length) {
+    const d = DENY.find(x => x.match(denyHit[0]));
+    report("C1", "路径白名单", false, `${denyHit[0]} 命中禁令：${d.why}`);
+  } else if (outside.length) {
+    report("C1", "路径白名单", false, `以下路径不在允许范围：${outside.join(",")}`);
+  } else {
+    report("C1", "路径白名单", true, `${files.length} 个文件均在允许范围`);
+  }
+}
+
+/* ---------- C2 密钥扫描（只看新增行） ---------- */
+{
+  const hits = [];
+  let diff = "";
+  try { diff = MODE === "staged" ? sh("git", ["diff", "--cached", "-U0"]) : sh("git", ["diff", "HEAD", "-U0"]); } catch (e) { diff = ""; }
+  let cur = "";
+  for (const line of diff.split("\n")) {
+    if (line.startsWith("+++ b/")) { cur = line.slice(6).trim(); continue; }
+    if (!line.startsWith("+") || line.startsWith("+++")) continue;
+    if (SECRET_EXEMPT.includes(cur)) continue;
+    if (SECRET_PATTERNS.some(re => re.test(line))) hits.push(`${cur}: ${line.slice(1, 80).trim()}`);
+  }
+  if (MODE === "all") {
+    const untracked = sh("git", ["ls-files", "--others", "--exclude-standard"]).split("\n").filter(Boolean);
+    for (const f of untracked) {
+      if (SECRET_EXEMPT.includes(f) || !exists(f)) continue;
+      if (!/\.(js|mjs|json|html|md)$/i.test(f)) continue;
+      read(f).split("\n").forEach((line, i) => {
+        if (SECRET_PATTERNS.some(re => re.test(line))) hits.push(`${f}:${i + 1}: ${line.trim().slice(0, 80)}`);
+      });
+    }
+  }
+  report("C2", "密钥扫描", hits.length === 0, hits.length ? `发现 ${hits.length} 处疑似密钥：${hits[0]}` : "新增行无明文口令/令牌/私钥");
+}
+
+/* ---------- C3 断言只增不减 ---------- */
+{
+  const notes = [];
+  let ok = true;
+  for (const f of TEST_PAGES) {
+    if (!files.includes(f) || !exists(f)) { notes.push(`${f} 未改动`); continue; }
+    let base = 0;
+    try { base = countOk(sh("git", ["show", `HEAD:${f}`])); } catch (e) { base = 0; }
+    const now = countOk(read(f));
+    if (now < base) { ok = false; notes.push(`${f} 断言由 ${base} 减到 ${now}`); }
+    else notes.push(`${f} ${now} ≥ ${base}`);
+  }
+  report("C3", "断言只增不减", ok, notes.join("；"));
+}
+
+/* ---------- C4 语法 ---------- */
+{
+  const jsFiles = files.filter(f => /\.m?js$/.test(f) && exists(f));
+  const errors = [];
+  for (const f of jsFiles) {
+    try { sh("node", ["--check", f]); } catch (e) { errors.push(`${f}: ${String(e.stderr || e.message).split("\n")[0]}`); }
+  }
+  report("C4", "语法检查", errors.length === 0, errors.length ? errors[0] : `${jsFiles.length} 个 JS 文件通过 node --check`);
+}
+
+/* ---------- C5 版本一致 ---------- */
+{
+  const apiVer = (read("docs/api.md").match(/约定\s*(v\d+\.\d+)/) || [])[1];
+  const ctx = exists("CONTEXT.md") ? read("CONTEXT.md") : "";
+  const ct = exists("contract-test.html") ? read("contract-test.html") : "";
+  const miss = [];
+  if (!apiVer) miss.push("docs/api.md 未写版本号");
+  if (apiVer && !ctx.includes(apiVer)) miss.push(`CONTEXT.md 未出现 ${apiVer}`);
+  if (apiVer && !ct.includes(apiVer)) miss.push(`contract-test.html 未声明 ${apiVer}`);
+  report("C5", "版本一致", miss.length === 0, miss.length ? miss.join("；") : `api.md / CONTEXT.md / contract-test.html 均为 ${apiVer}`);
+}
+
+/* ---------- C6 工具改动必须带边界或文档 ---------- */
+{
+  const toolChanged = files.some(f => f.startsWith("tools/") && /\.(mjs|js)$/.test(f));
+  if (!toolChanged) report("C6", "工具联动", true, "本次未改 tools/ 实现，跳过");
+  else {
+    const sync = files.some(f => f === "tools/policy.json" || f === "CONTEXT.md" || f === "docs/api.md");
+    report("C6", "工具联动", sync, sync ? "实现与边界/文档同批改动" : "改了 tools/ 实现，但没同时改 policy.json 或 CONTEXT.md");
+  }
+}
+
+/* ---------- C7 改动规模 ---------- */
+{
+  if (MODE !== "staged") report("C7", "改动规模", true, "全量模式下跳过（仅对单次提交生效）");
+  else {
+    let lines = 0;
+    try {
+      const stat = sh("git", ["diff", "--cached", "--numstat"]).trim();
+      lines = stat ? stat.split("\n").reduce((n, l) => n + (Number(l.split("\t")[0]) || 0) + (Number(l.split("\t")[1]) || 0), 0) : 0;
+    } catch (e) { lines = 0; }
+    const over = files.length > MAX_FILES || lines > MAX_LINES;
+    report("C7", "改动规模", !over, over
+      ? `本次 ${files.length} 个文件 / ${lines} 行，超过上限 ${MAX_FILES} 文件 / ${MAX_LINES} 行，请拆分提交`
+      : `${files.length} 个文件 / ${lines} 行，在 ${MAX_FILES} 文件 / ${MAX_LINES} 行以内`);
+  }
+}
+
+/* ---------- 汇总 ---------- */
+console.log(`玩转奶蛙 · 质量门禁（mode=${MODE}）`);
+console.log(out.join("\n"));
+if (bad.length) {
+  console.log(`\n结论：${bad.length} 项未通过，提交被拦下`);
+  process.exit(1);
+}
+console.log(`\n结论：全部 ${out.length} 项通过`);
+process.exit(0);
