@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>HEALTH</title>
+<style>
+  body { font-family: "Microsoft YaHei", sans-serif; background: #fffaf0; color: #4a3b12; margin: 0; padding: 28px 16px; }
+  .wrap { max-width: 760px; margin: 0 auto; }
+  h1 { font-size: 20px; margin: 0 0 6px; }
+  .sub { color: #8a7a3f; font-size: 13px; margin: 0 0 18px; }
+  .badge { display: inline-block; padding: 6px 14px; border-radius: 999px; font-weight: 700; font-size: 15px; margin-bottom: 18px; }
+  .ok { background: #e8f7e4; color: #1f7a2e; }
+  .bad { background: #fde8e8; color: #a32626; }
+  table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 10px; overflow: hidden; margin-bottom: 18px; }
+  th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid #f1e7c8; font-size: 13px; }
+  th { background: #fdf3d6; color: #6a5a24; }
+  .pass { color: #1f7a2e; font-weight: 600; }
+  .fail { color: #a32626; font-weight: 600; }
+  .foot { font-size: 12px; color: #8a7a3f; }
+  .foot a { color: #b08a1e; }
+  .mono { font-family: Consolas, monospace; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🐸 玩转奶蛙 · 站点健康检查</h1>
+  <p class="sub">检查版本号、本地存储与静态资源依赖，并汇总本机关键操作的运行指标</p>
+  <div id="badge" class="badge">检查中…</div>
+  <table id="checkTable">
+    <thead><tr><th>检查项</th><th>状态</th><th>说明</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <table id="metricTable">
+    <thead><tr><th>运行指标（操作）</th><th>次数</th><th>失败</th><th>平均耗时</th><th>最慢</th></tr></thead>
+    <tbody></tbody>
+  </table>
+  <p class="foot" id="foot">正在检测…</p>
+</div>
+<script src="js/config.js"></script>
+<script src="js/obs.js"></script>
+<script>
+(async function () {
+  const rows = [];
+  const add = (name, ok, detail) => rows.push({ name, ok, detail });
+
+  const ver = (window.NAIWA_CONFIG && NAIWA_CONFIG.version) || "";
+  add("站点版本号", /^\d+\.\d+\.\d+$/.test(ver), ver ? "v" + ver : "读取 js/config.js 失败");
+
+  let lsOk = false, lsMsg = "";
+  try {
+    localStorage.setItem("naiwa_health_probe", "1");
+    lsOk = localStorage.getItem("naiwa_health_probe") === "1";
+    localStorage.removeItem("naiwa_health_probe");
+    lsMsg = lsOk ? "可读写" : "写入后读取不一致";
+  } catch (e) { lsMsg = "不可用：" + e.name; }
+  add("本地存储 localStorage", lsOk, lsMsg);
+
+  if (location.protocol === "file:") {
+    add("静态资源探测", true, "file:// 模式不做网络探测，资源均为同目录相对路径");
+  } else {
+    const deps = [["index.html", "首页"], ["games/memory.html", "自制游戏页"], ["js/ai.js", "AI 模块"], ["css/style.css", "样式表"]];
+    for (const [url, label] of deps) {
+      let ok = false, code = 0;
+      try { const r = await fetch(url, { method: "HEAD", cache: "no-store" }); code = r.status; ok = r.ok; }
+      catch (e) { code = 0; }
+      add(`${label}（${url}）`, ok, ok ? "HTTP " + code : "不可达");
+    }
+  }
+
+  const s = window.Obs ? Obs.summary() : null;
+  add("运行观测模块", !!s, s ? `已记录 ${s.total} 条操作，失败 ${s.fails} 条` : "未加载 js/obs.js");
+
+  const fails = rows.filter(r => !r.ok).length;
+  const code = fails ? 503 : 200;
+  document.title = "HEALTH:" + code;
+  const badge = document.getElementById("badge");
+  badge.textContent = fails ? "状态 503 · 存在异常（" + fails + " 项）" : "状态 200 · 全部正常";
+  badge.classList.add(fails ? "bad" : "ok");
+  document.querySelector("#checkTable tbody").innerHTML = rows.map(r =>
+    `<tr><td>${r.name}</td><td class="${r.ok ? "pass" : "fail"}">${r.ok ? "PASS" : "FAIL"}</td><td>${r.detail}</td></tr>`
+  ).join("");
+
+  const mt = document.querySelector("#metricTable tbody");
+  if (!s || !Object.keys(s.byName).length) {
+    mt.innerHTML = '<tr><td colspan="5" style="color:#8a7a3f">暂无运行记录：去首页点开一局游戏或问一次 AI 找游戏再来</td></tr>';
+  } else {
+    mt.innerHTML = Object.keys(s.byName).sort().map(k => {
+      const b = s.byName[k];
+      return `<tr><td class="mono">${k}</td><td>${b.count}</td><td class="${b.fails ? "fail" : ""}">${b.fails}</td><td>${b.avgMs} ms</td><td>${b.maxMs} ms</td></tr>`;
+    }).join("");
+  }
+  document.getElementById("foot").innerHTML =
+    `检查时间 ${new Date().toLocaleString()} · 总记录 ${s ? s.total : 0} 条 · <a href="index.html">返回首页</a>`;
+})();
+</script>
+</body>
+</html>

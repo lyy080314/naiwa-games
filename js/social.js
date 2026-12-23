@@ -43,6 +43,29 @@
   }
   function tip(msg) { if (typeof toast === "function") toast(msg); }
 
+  /* ---------------- 账号编码 ---------------- */
+  const CODE_RE = /^\d{9}$/;
+  function normName(s) { return String(s || "").normalize("NFKC").trim().toLowerCase(); }
+  function randCode() { return String(Math.floor(100000000 + Math.random() * 900000000)); }
+  /* 老账号补编码：缺失或重复的重新分配，保证一号一码 */
+  function ensureCodes() {
+    const users = read(K_USERS, []);
+    if (!users.length) return users;
+    const seen = new Set();
+    let changed = false;
+    users.forEach(u => {
+      let code = String(u.code || "");
+      if (!CODE_RE.test(code) || seen.has(code)) {
+        do { code = randCode(); } while (seen.has(code));
+        u.code = code;
+        changed = true;
+      }
+      seen.add(code);
+    });
+    if (changed) write(K_USERS, users);
+    return users;
+  }
+
   async function hashPass(salt, pass) {
     const text = salt + "::" + pass;
     if (window.crypto && crypto.subtle) {
@@ -85,6 +108,7 @@
       $("tabRegister").classList.toggle("active", tab === "register");
       $("authPass2Label").classList.toggle("hidden", tab !== "register");
       $("authPass2").classList.toggle("hidden", tab !== "register");
+      $("authUser").placeholder = tab === "register" ? "2-12 个字符，支持中英文" : "昵称或 9 位编码";
       $("authErr").classList.add("hidden");
     },
     err(msg) {
@@ -102,29 +126,41 @@
       if (!/^[\w\u4e00-\u9fa5·]{2,12}$/.test(name)) return this.err("昵称需 2-12 个字符，仅支持中英文、数字、下划线");
       if (pass.length < 4) return this.err("密码至少 4 位");
 
-      const users = read(K_USERS, []);
-      const exists = users.find(u => u.name.toLowerCase() === name.toLowerCase());
+      const users = ensureCodes();
+      const exists = users.find(u => normName(u.name) === normName(name));
 
       if (tab === "register") {
         if (exists) return this.err("这个昵称已被占用，换一个吧");
+        if (CODE_RE.test(name)) return this.err("昵称不能是 9 位纯数字，会和账号编码混淆");
         if (pass !== pass2) return this.err("两次输入的密码不一致");
         const salt = uid();
         const user = {
-          id: uid(), name, salt,
+          id: uid(), name, code: this.newCode(users), salt,
           hash: await hashPass(salt, pass),
           createdAt: Date.now()
         };
         users.push(user);
         write(K_USERS, users);
         this.setSession(user);
-        this.afterAuth("注册成功，欢迎加入奶蛙家族 🐸");
+        this.afterAuth(`注册成功，你的编码 ${user.code} 🐸`);
       } else {
-        if (!exists) return this.err("昵称或密码不正确");
-        const hash = await hashPass(exists.salt, pass);
-        if (hash !== exists.hash) return this.err("昵称或密码不正确");
-        this.setSession(exists);
+        // 登录支持昵称或 9 位编码
+        const target = exists || (CODE_RE.test(name) ? users.find(u => u.code === name) : null);
+        if (!target) return this.err("昵称或密码不正确");
+        const hash = await hashPass(target.salt, pass);
+        if (hash !== target.hash) return this.err("昵称或密码不正确");
+        this.setSession(target);
         this.afterAuth("登录成功 🐸");
       }
+    },
+
+    /* 生成一个未被占用的 9 位编码 */
+    newCode(users) {
+      const used = new Set(users.map(u => String(u.code || "")));
+      let code;
+      let guard = 0;
+      do { code = randCode(); guard++; } while (used.has(code) && guard < 500);
+      return code;
     },
 
     afterAuth(msg) {
@@ -148,6 +184,7 @@
         av.textContent = initial(u.name);
         av.style.background = colorOf(u.name);
         $("ubName").textContent = u.name;
+        $("ubCode").textContent = u.code ? "#" + u.code : "";
       } else {
         $("loginBtn").classList.remove("hidden");
         $("userInfo").classList.add("hidden");
@@ -159,8 +196,10 @@
   /* ---------------- 好友 ---------------- */
   const Friends = {
     open() {
-      if (!Auth.current()) { Auth.open("login"); return; }
+      const me = Auth.current();
+      if (!me) { Auth.open("login"); return; }
       $("friendErr").classList.add("hidden");
+      $("myCode").textContent = me.code || "—";
       this.render();
       $("friendsModal").classList.remove("hidden");
     },
@@ -178,9 +217,10 @@
       const name = $("friendInput").value.trim();
       if (!name) return this.err("请输入对方昵称");
 
-      const users = read(K_USERS, []);
-      const target = users.find(u => u.name.toLowerCase() === name.toLowerCase());
-      if (!target) return this.err("没有找到这个奶蛙用户");
+      const users = ensureCodes();
+      const target = users.find(u => normName(u.name) === normName(name))
+        || (CODE_RE.test(name) ? users.find(u => u.code === name) : null);
+      if (!target) return this.err("没有找到这个昵称或编码对应的用户");
       if (target.id === me.id) return this.err("不能加自己为好友哦");
 
       const reqs = read(K_REQ, []);
@@ -331,6 +371,7 @@
       write(K_CMT, all);
       $("commentText").value = "";
       this.renderComments();
+      if (window.Rank) Rank.render();   // 评论榜实时刷新
       tip("评论成功 🐸");
     },
 
@@ -342,6 +383,7 @@
       if (!c || c.userId !== me.id) return;
       write(K_CMT, all.filter(x => x.id !== id));
       this.renderComments();
+      if (window.Rank) Rank.render();
       tip("已删除评论");
     },
 
@@ -362,12 +404,14 @@
       $("commentText").value = "";
       $("playCommentCount").textContent = Social.count(game.id);
       Social.renderComments();
+      if (window.Rank) Rank.updateRateUI();   // 评分条按当前游戏回填
     };
 
     Player.close = function () {
       origClose();
       Social.game = null;
       Social.closeComments();
+      if (window.Rank) Rank.updateRateUI();
     };
   }
 
@@ -396,6 +440,7 @@
   window.Social = Social;
 
   hookPlayer();
+  ensureCodes();     // 老账号首次加载时补 9 位编码
   Auth.renderUser();
   bind();
   document.documentElement.dataset.social = "ready";
