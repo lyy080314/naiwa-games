@@ -55,7 +55,25 @@ const DEFAULT_GAMES = [
   { id: "g8",  name: "奶蛙鼓鼓碰",   url: "https://naiwa-gugupeng.pages.dev",                        cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/icon-drum.svg",
     desc: "敲起小鼓咚咚咚，让奶蛙在节奏碰撞中嗨翻全场。" },
   { id: "g9",  name: "奶蛙消消乐",   url: "https://chenckx0614.github.io/naiwaxxl/",                 cover: "assets/img/frog-hat.jpg",    icon: "assets/img/icons/game9.png",
-    desc: "三个相连的奶蛙一起消失，消得越多分数越高越上头。" }
+    desc: "三个相连的奶蛙一起消失，消得越多分数越高越上头。" },
+
+  /* 本站自制：纯前端单文件小游戏，页面都在 games/ 下，无需外链
+     玩法刻意避开预设里已有的消除、2048、五子棋、打砖块、跑酷、跳跃等题材 */
+  { id: "l1",  name: "奶蛙记忆翻牌", url: "games/memory.html",     local: true, category: "益智",
+    cover: "assets/img/cover-memory.jpg", icon: "assets/img/icons/icon-memory.svg",
+    desc: "轻松 4 对、经典 6 对、挑战 8 对，步数越少越厉害。" },
+  { id: "l2",  name: "奶蛙扫雷",     url: "games/minesweeper.html", local: true, category: "益智",
+    cover: "assets/img/cover-mine.jpg",  icon: "assets/img/icons/icon-mine.svg",
+    desc: "轻松 9×9 到极限 50×50，用奶蛋插旗，踩中炸弹奶蛙会被大笑糊脸。" },
+  { id: "l3",  name: "奶蛙迷宫",     url: "games/maze.html",        local: true, category: "休闲",
+    cover: "assets/img/cover-maze.jpg", icon: "assets/img/icons/icon-maze.svg",
+    desc: "带奶蛙走出随机生成的迷宫，每过一关地图都会更大。" },
+  { id: "l4",  name: "奶蛙心算",     url: "games/math.html",        local: true, category: "益智",
+    cover: "assets/img/cover-math.jpg", icon: "assets/img/icons/icon-math.svg",
+    desc: "60 秒四则运算抢答，连对越多额外加分越高。" },
+  { id: "l5",  name: "奶蛙蜘蛛纸牌", url: "games/spider.html",      local: true, category: "益智",
+    cover: "assets/img/cover-spider.jpg",  icon: "assets/img/icons/icon-spider.svg",
+    desc: "A–10 是奶蛋奶豆们，JQK 是三只不同奶蛙；同花色 K 到 A 收齐即通关。" }
 ];
 
 const STORE_GAMES  = "naiwa_games_v1";   // 用户游戏（含导入）
@@ -226,7 +244,8 @@ function renderGames() {
     const card = document.createElement("div");
     card.className = "game-card";
     card.style.animationDelay = (i * 0.05) + "s";
-    const cover = g.icon || g.cover || COVER_POOL[i % COVER_POOL.length];
+    // 自制游戏用角色封面大图，外链沿用图标，保证卡片风格统一
+    const cover = (g.local && g.cover) ? g.cover : (g.icon || g.cover || COVER_POOL[i % COVER_POOL.length]);
     const addedByAdmin = g.addedBy === "admin" || g.custom;
     card.innerHTML = `
       <div class="card-cover">
@@ -272,28 +291,40 @@ function escapeHtml(s) {
 }
 
 /* ---------- 试玩弹窗 ---------- */
+// 自制游戏页地址追加 ?v=<站点版本号>：静态站无法改响应头，靠换 URL 让新版本不被浏览器旧缓存顶替
+function versionedUrl(url) {
+  const v = (window.NAIWA_CONFIG && NAIWA_CONFIG.version) || "";
+  if (!v || /[?&]v=/.test(url)) return url;
+  return url + (url.indexOf("?") >= 0 ? "&" : "?") + "v=" + encodeURIComponent(v);
+}
+
 const Player = {
   currentUrl: "",
+  currentSrc: "",
   _loaded: false,
   _loadTimer: null,
 
   open(game) {
+    const _t0 = window.Obs ? Obs.now() : 0;
     $("playTitle").textContent = game.name + " 🐸";
     this.currentUrl = game.url;
+    this.currentSrc = game.local ? versionedUrl(game.url) : game.url;
     $("embedWarn").classList.add("hidden");
     const frame = $("playFrame");
     this._loaded = false;
     frame.onload = () => { this._loaded = true; };
-    frame.src = game.url;
+    frame.src = this.currentSrc;
     $("playModal").classList.remove("hidden");
     document.body.style.overflow = "hidden";
+    if (window.Rank) Rank.bumpClick(game.id);   // 点击榜计数（rank.js 未加载时跳过）
+    if (window.Obs) Obs.record("player.open", Obs.now() - _t0, true, game.local ? "local" : "external");
     clearTimeout(this._loadTimer);
     this._loadTimer = setTimeout(() => {
       if (!this._loaded) $("embedWarn").classList.remove("hidden");
     }, 4000);
   },
 
-  reload() { $("playFrame").src = this.currentUrl; },
+  reload() { $("playFrame").src = this.currentSrc || this.currentUrl; },
 
   fullscreen() {
     const el = document.querySelector(".modal-play");
@@ -387,6 +418,7 @@ const Admin = {
     const el = $("addErr");
     el.textContent = msg;
     el.classList.remove("hidden");
+    if (window.Obs) Obs.record("game.import", 0, false, msg);
   },
 
   pickCover(e) {
@@ -525,6 +557,15 @@ window.renderGames = renderGames;
 window.categoryOf = categoryOf;
 
 Admin.toggleAdminUI(Admin.isLogin);
+// 页脚版本号：以 js/config.js 的 version 为唯一来源
+const _ver = document.getElementById("siteVersion");
+if (_ver && window.NAIWA_CONFIG && NAIWA_CONFIG.version) _ver.textContent = "v" + NAIWA_CONFIG.version;
+// 分享链接：?cat=益智 直接进入某个分类，?q=纸牌 直接搜索
+const _qs = new URLSearchParams(location.search);
+const _cat = _qs.get("cat"), _q = _qs.get("q");
+if (_cat && CATEGORIES.includes(_cat)) activeCategory = _cat;
+if (_q) keyword = _q.toLowerCase();
 renderGames();
+renderFilter();
 bindEvents();
 Bgm.init();

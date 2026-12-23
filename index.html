@@ -6,17 +6,23 @@
 <title>玩转奶蛙 - 奶蛙小游戏大全</title>
 <meta name="description" content="玩转奶蛙：奶蛙小游戏在线大全，收集全网最好玩的奶蛙小游戏，管理员可一键导入外部游戏。">
 <link rel="icon" href="assets/img/frog-stand.jpg">
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css?v=2.0.2">
 </head>
 <body>
 
 <!-- 顶部导航 -->
 <nav class="topnav">
   <div class="nav-inner">
-    <a class="nav-brand" href="javascript:void(0)" onclick="window.scrollTo({top:0,behavior:'smooth'})">🐸 玩转奶蛙</a>
+    <a class="nav-brand" href="javascript:void(0)" onclick="window.scrollTo({top:0,behavior:'smooth'})">🐸<span class="brand-text"> 玩转奶蛙</span></a>
     <div class="nav-links">
       <a href="#games">游戏乐园</a>
       <a href="javascript:void(0)" onclick="document.getElementById('searchInput').focus();window.scrollTo({top:0,behavior:'smooth'})">搜索</a>
+      <a href="javascript:void(0)" onclick="AI.toggle(true)" class="nav-ai">🤖 AI 找游戏</a>
+    </div>
+    <div class="nav-rank" id="rankTabs" role="tablist" aria-label="排行榜切换">
+      <button class="rank-tab active" data-rank="clicks" type="button" role="tab" aria-selected="true" title="查看点击榜">🔥 点击榜</button>
+      <button class="rank-tab" data-rank="comments" type="button" role="tab" aria-selected="false" title="查看评论榜">💬 评论榜</button>
+      <button class="rank-tab" data-rank="rating" type="button" role="tab" aria-selected="false" title="查看评分榜">⭐ 评分榜</button>
     </div>
     <div class="nav-right">
       <a class="nav-admin" href="javascript:void(0)" onclick="Admin.askPassword()">管理员入口</a>
@@ -25,6 +31,7 @@
         <div id="userInfo" class="ub-user hidden">
           <button class="ub-avatar" id="ubAvatar" onclick="Friends.open()" title="我的好友"></button>
           <span class="ub-name" id="ubName"></span>
+          <span class="ub-code" id="ubCode" title="你的账号编码"></span>
           <button class="ub-link" onclick="Friends.open()">好友</button>
           <button class="ub-link" onclick="Auth.logout()">退出</button>
         </div>
@@ -56,7 +63,7 @@
 
 <header class="hero" id="top">
   <div class="hero-inner">
-    <img class="hero-frog" src="assets/img/frog-cloud.jpg" alt="奶蛙">
+    <img class="hero-frog" src="assets/img/hero-naiwa.jpg" alt="奶蛙">
     <div class="hero-text">
       <h1>玩转<span class="accent">奶蛙</span> 🐸</h1>
       <p class="slogan">呱呱天地 · 全网奶蛙小游戏一网打尽</p>
@@ -81,6 +88,15 @@
 
   <section id="gameGrid" class="game-grid"></section>
   <p id="emptyTip" class="empty-tip hidden">呱…没有找到匹配的游戏</p>
+
+  <!-- 实时排行：点击 / 评论 / 评分 三榜（切换按钮在顶部导航） -->
+  <section class="rank-section" id="rankSection">
+    <div class="rank-head">
+      <h2>🏆 实时排行<span class="rank-now" id="rankBoardName">点击榜</span></h2>
+    </div>
+    <p class="rank-tip" id="rankTip"></p>
+    <div class="rank-list" id="rankList"></div>
+  </section>
 </main>
 
 <footer class="footer">
@@ -90,8 +106,10 @@
     <a href="javascript:void(0)" onclick="Admin.askPassword()">管理员入口</a>
     <span>|</span>
     <a href="javascript:void(0)" onclick="Admin.resetGames()">恢复默认游戏</a>
+    <span>|</span>
+    <a href="health.html">站点状态</a>
   </p>
-  <p class="footer-tip">游戏均来自网络收集，版权归原作者所有</p>
+  <p class="footer-tip">游戏均来自网络收集，版权归原作者所有 · <span class="site-version" id="siteVersion"></span></p>
 </footer>
 
 <!-- 游戏试玩弹窗 -->
@@ -106,6 +124,17 @@
         <button onclick="Player.openNewTab()" title="在新窗口打开">↗</button>
         <button onclick="Player.close()" title="关闭">✕</button>
       </div>
+    </div>
+    <div class="rate-bar" id="rateBar">
+      <span class="rate-label">给个评分</span>
+      <div class="rate-stars" id="rateStars" role="group" aria-label="五星十分制评分">
+        <button type="button" class="rate-star" data-star="1" title="2 分">★</button>
+        <button type="button" class="rate-star" data-star="2" title="4 分">★</button>
+        <button type="button" class="rate-star" data-star="3" title="6 分">★</button>
+        <button type="button" class="rate-star" data-star="4" title="8 分">★</button>
+        <button type="button" class="rate-star" data-star="5" title="10 分">★</button>
+      </div>
+      <span class="rate-score" id="rateScore">暂无评分</span>
     </div>
     <div id="embedWarn" class="embed-warn hidden">⚠️ 该站点可能禁止嵌入，请点击右上角 ↗ 在新窗口打开</div>
     <div class="play-body">
@@ -195,7 +224,7 @@
       <button id="tabRegister" onclick="Auth.switchTab('register')">注册</button>
     </div>
     <label>奶蛙昵称</label>
-    <input id="authUser" type="text" maxlength="12" placeholder="2-12 个字符，支持中英文">
+    <input id="authUser" type="text" maxlength="12" placeholder="昵称或 9 位编码">
     <label>密码</label>
     <input id="authPass" type="password" maxlength="32" placeholder="至少 4 位">
     <label id="authPass2Label" class="hidden">确认密码</label>
@@ -212,9 +241,10 @@
 <div id="friendsModal" class="modal hidden">
   <div class="dialog friends-dialog">
     <h3>🐸 我的好友</h3>
-    <p class="dialog-sub">输入对方昵称即可发送好友请求</p>
+    <p class="dialog-sub">我的编码 <b id="myCode">—</b>，发给对方即可被添加</p>
+    <p class="dialog-sub">输入对方昵称或 9 位编码发送好友请求</p>
     <div class="friend-add">
-      <input id="friendInput" type="text" maxlength="12" placeholder="对方昵称">
+      <input id="friendInput" type="text" maxlength="12" placeholder="对方昵称或 9 位编码">
       <button class="btn primary" onclick="Friends.request()">添加</button>
     </div>
     <p class="dialog-err hidden" id="friendErr"></p>
@@ -232,18 +262,42 @@
   </div>
 </div>
 
+
+<!-- AI 找游戏：本地意图解析 + 候选打分，可选接入远程模型 -->
+<button id="aiFab" class="ai-fab" type="button" onclick="AI.toggle(true)" title="问奶蛙：想玩什么">
+  <span class="ai-fab-dot">AI</span> 找游戏
+</button>
+<section id="aiPanel" class="ai-panel hidden" aria-label="AI 找游戏">
+  <div class="ai-head">
+    <span class="ai-title">🐸 奶蛙店长 · AI 找游戏</span>
+    <button class="ai-close" type="button" onclick="AI.toggle(false)" aria-label="关闭">×</button>
+  </div>
+  <p class="ai-sub">说一句玩法要求，我从全部游戏里挑 3 款，点卡片直接开玩</p>
+  <div class="ai-chips" id="aiChips"></div>
+  <div class="ai-log" id="aiLog">🐸 工具调用：等待提问</div>
+  <div class="ai-msgs" id="aiMsgs"></div>
+  <div class="ai-results" id="aiResults"></div>
+  <div class="ai-input-row">
+    <input id="aiInput" type="text" maxlength="60" placeholder="例：三分钟、别太费脑、一个人玩">
+    <button class="btn primary" type="button" onclick="AI.ask()">发送</button>
+  </div>
+</section>
+
 <!-- 提示气泡 -->
 <div id="toast" class="toast hidden"></div>
 
 <!-- 背景音乐（音轨由 assets/audio/bgm.mp3 提供，循环播放） -->
-<audio id="bgm" src="assets/audio/bgm.mp3" loop preload="auto"></audio>
+<audio id="bgm" src="assets/audio/bgm.mp3?v=2" loop preload="auto"></audio>
 <button id="bgmBtn" class="bgm-btn" type="button" aria-pressed="true" title="背景音乐：开（点击关闭）">
   <span class="bgm-icon" id="bgmIcon" aria-hidden="true">🎵</span>
   <span class="bgm-eq" aria-hidden="true"><i></i><i></i><i></i></span>
 </button>
 
-<script src="js/config.js"></script>
-<script src="js/main.js"></script>
-<script src="js/social.js"></script>
+<script src="js/config.js?v=2.0.2"></script>
+<script src="js/obs.js?v=2.0.2"></script>
+<script src="js/main.js?v=2.0.2"></script>
+<script src="js/social.js?v=2.0.2"></script>
+<script src="js/rank.js?v=2.0.2"></script>
+<script src="js/ai.js?v=2.0.2"></script>
 </body>
 </html>

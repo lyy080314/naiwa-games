@@ -6,6 +6,7 @@
 window.NAIWA_CONFIG = {
   siteName: "玩转奶蛙",
   adminPassword: "lyy20080207",
-  version: "1.3.0",
+  // 站点版本号（语义化版本 主.次.修订）：改动页面功能或数据结构时递增，页脚自动显示
+  version: "2.0.2",
   categories: ["全部", "动作", "益智", "经营", "休闲"]
 };
