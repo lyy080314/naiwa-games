@@ -44,6 +44,8 @@ node scripts/check.mjs --staged   # 只查已暂存内容（钩子用的就是�
 | C5 | `docs/api.md`、`CONTEXT.md`、`contract-test.html` 的版本号是否一致 | R5 |
 | C6 | 改 `tools/` 实现时有没有同步改边界或文档 | R7 |
 | C7 | 单次提交是否超过 5 个文件 / 300 行 | R8 |
+| C8 | 自制游戏页面的 localStorage 键是否以 `naiwa_arcade_` 开头 | R9 |
+| C9 | 全量模式下 `dist/` 是否与源码运行文件（`index.html`、`health.html`、`css/`、`js/`、`games/`、`assets/`）逐字节一致（`dist/` 不入库，提交钩子跳过） | R2 |
 
 ## 一键质量门禁
 
@@ -51,14 +53,15 @@ node scripts/check.mjs --staged   # 只查已暂存内容（钩子用的就是�
 bash scripts/run_gate.sh
 ```
 
-依次串联：`node scripts/check.mjs --all`（规则、断言数、语法、版本、键名）→ 源码密钥扫描（排除已登记的 `js/config.js`）→ 无头 Edge/Chrome 打开 `test-run.html`、`contract-test.html`、`health.html` 并核对标题，任何一步失败立即停止并以非 0 退出。可用 `GATE_PORT=8792` 换测试端口。
+依次串联：`node scripts/check.mjs --all`（规则 C1–C9、断言数、语法、版本、键名、`dist/` 一致性）→ 源码密钥扫描（排除已登记的 `js/config.js`）→ 无头 Edge/Chrome 打开 `test-run.html`、`contract-test.html`、`health.html` 并核对标题，任何一步失败立即停止并以非 0 退出。可用 `GATE_PORT=8792` 换测试端口。
 
 ## 独立启动、发布与回滚
 
 - **运行环境与依赖**：零第三方依赖（纯静态，无 `package.json`）；本地预览只需 Python 3，自动化测试用 Node.js 与 Edge/Chrome。
 - **新建空目录独立启动**：只拷 `index.html`、`health.html`、`css/`、`js/`、`games/`、`assets/` 到新目录，在该目录执行 `python -m http.server 8000`，打开 `http://localhost:8000/` 能看到 47 张卡片并能打开任意自制游戏即通过。
-- **打标发布稳定版**：门禁全绿后提交，再 `git tag -a v2.0.0 -m "稳定版 v2.0.0"`；同步 `dist/` 后推送 `main`（GitHub Pages 从 `main` 根目录发布）。
-- **回滚**：`git tag -l` 找到上一个稳定标签，执行 `git checkout v2.0.0 -- index.html health.html css js games assets`，重跑 `bash scripts/run_gate.sh` 并手动走一遍主路径；不要在 `dist/` 上直接改。
+- **同步部署副本**：`dist/` 不入库，只放 `index.html`、`health.html`、`css/`、`js/`、`games/`、`assets/`，整体从源目录复制（不要只改其中几个文件），然后跑 `node scripts/check.mjs --all` 确认 C9 PASS。
+- **打标发布稳定版**：门禁全绿后提交，再 `git tag -a v2.0.2 -m "稳定版 v2.0.2"`；同步 `dist/` 后推送 `main`（GitHub Pages 从 `main` 根目录发布）。
+- **回滚**：`git tag -l` 找到上一个稳定标签，执行 `git checkout v2.0.2 -- index.html health.html css js games assets`（换成目标标签名），同步 `dist/`，重跑 `bash scripts/run_gate.sh` 并手动走一遍主路径；不要在 `dist/` 上直接改。
 
 ## 测试页
 

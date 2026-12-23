@@ -5,7 +5,7 @@
  *   node scripts/check.mjs            # 全量：检查工作区所有改动 + 未跟踪文件
  *   node scripts/check.mjs --staged   # 只检查已暂存内容（提交前钩子用）
  * 退出码：0 全部通过；1 有未通过项。
- * 检查项对应 AGENTS.md 的 R1–R8，改规则时同步改这里。
+ * 检查项对应 AGENTS.md 的 R1–R9，改规则时同步改这里。
  * ============================================================ */
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
@@ -16,7 +16,7 @@ const MODE = process.argv.includes("--staged") ? "staged" : "all";
 
 /* ---------- 规则配置（与 AGENTS.md 对应） ---------- */
 const ALLOW_PREFIX = [
-  "index.html", "test-run.html", "contract-test.html", "CONTEXT.md", "AGENTS.md", "README.md", ".gitignore",
+  "index.html", "health.html", "test-run.html", "contract-test.html", "CONTEXT.md", "AGENTS.md", "README.md", ".gitignore",
   "css/", "js/", "games/", "docs/", "tools/", "assets/", "scripts/", ".githooks/"
 ];
 const DENY = [
@@ -188,6 +188,40 @@ const files = changedFiles();
   report("C8", "自制游戏键名", bad8.length === 0, bad8.length
     ? `${bad8[0]} 未以 naiwa_arcade_ 开头`
     : `${pages.length} 个游戏页面的存储键均以 naiwa_arcade_ 开头`);
+}
+
+/* ---------- C9 部署副本 dist/ 与源码一致（仅全量模式；dist/ 不入库） ---------- */
+{
+  const DIST = "dist";
+  const RUNTIME = ["index.html", "health.html", "css", "js", "games", "assets"];
+  const walk = rel => {
+    const abs = path.join(ROOT, rel);
+    const st = fs.existsSync(abs) ? fs.statSync(abs) : null;
+    if (!st) return [];
+    if (st.isFile()) return [rel];
+    const acc = [];
+    for (const ent of fs.readdirSync(abs, { withFileTypes: true })) {
+      const r = rel + "/" + ent.name;
+      if (ent.isDirectory()) acc.push(...walk(r));
+      else acc.push(r);
+    }
+    return acc;
+  };
+  if (MODE !== "all") report("C9", "部署副本一致", true, "仅全量模式检查（dist/ 不入库，提交时跳过）");
+  else if (!fs.existsSync(path.join(ROOT, DIST))) report("C9", "部署副本一致", false, "dist/ 不存在，先按 README 从源文件同步生成");
+  else {
+    const src = RUNTIME.flatMap(walk).sort();
+    const dst = walk(DIST).map(f => f.slice(DIST.length + 1)).sort();
+    const srcSet = new Set(src), dstSet = new Set(dst);
+    const missing = src.filter(f => !dstSet.has(f));
+    const extra = dst.filter(f => !srcSet.has(f));
+    const diff = src.filter(f => dstSet.has(f) &&
+      !fs.readFileSync(path.join(ROOT, f)).equals(fs.readFileSync(path.join(ROOT, DIST, f))));
+    const ok9 = !missing.length && !extra.length && !diff.length;
+    report("C9", "部署副本一致", ok9, ok9
+      ? `${src.length} 个运行文件与源码逐字节一致`
+      : `缺失 ${missing.length}、多出 ${extra.length}、内容不同 ${diff.length}（如 ${missing[0] || extra[0] || diff[0]}），请从源文件重新同步 dist/`);
+  }
 }
 
 /* ---------- 汇总 ---------- */

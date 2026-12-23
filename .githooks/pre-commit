@@ -1,7 +1,7 @@
 #!/bin/sh
 # 玩转奶蛙 · 提交前钩子
 # 安装：git config core.hooksPath .githooks
-# 作用：只检查已暂存内容；AGENTS.md 的 R1–R8 由 scripts/check.mjs 执行。
+# 作用：只检查已暂存内容；AGENTS.md 的 R1–R9 由 scripts/check.mjs 执行（C9 的 dist 一致性只在全量模式查）。
 # 不要用 git commit --no-verify 跳过；门禁本身有错时单独改 scripts/check.mjs 并写明理由。
 
 node scripts/check.mjs --staged

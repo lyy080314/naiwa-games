@@ -9,10 +9,11 @@
 只允许改动下列路径。其余路径（尤其是未列出的新目录）需要先在提交说明里写明理由，并由另一名成员确认。
 
 ```
-index.html  test-run.html  contract-test.html  CONTEXT.md  AGENTS.md  README.md  .gitignore
+index.html  health.html  test-run.html  contract-test.html  CONTEXT.md  AGENTS.md  README.md  .gitignore
 css/  js/  games/  docs/  tools/  assets/  scripts/  .githooks/
 ```
 
+> 2026-12-23 修订：补 C9（全量模式核对 `dist/` 与 `index.html`、`health.html`、`css/`、`js/`、`games/`、`assets/` 逐字节一致），对应 R2；C9 不新增规则，只把「dist/ 由源文件同步生成」从自觉变成门禁。
 > 2026-12-13 修订：白名单补 `.gitignore`。首次运行门禁时被 C1 拦下（`.gitignore` 不在允许范围），属规则漏项，不是检查项错误——`dist/`、`*.zip` 这些该禁的仍然禁。改的是本文件第 R1 条与 `check.mjs` 的配置数组，检查逻辑未动。
 
 **把关**：`check.mjs` 的 C1（路径白名单）。
@@ -20,13 +21,13 @@ css/  js/  games/  docs/  tools/  assets/  scripts/  .githooks/
 
 ## R2 禁止改动的地方
 
-- `dist/`：部署副本，由源文件同步生成，改它等于改影子。
+- `dist/`：部署副本，不入库，只能从源文件整体同步生成，不能手改或只改其中几个文件（改它等于改影子）。
 - `*.zip`：打包产物，二进制且体积大。
 - `.env`、`.env.*`、`*.pem`、`*.key`：不入库。
 - `tools/calls.log` 的**历史行**：只能追加，不能改写或删除（它是调用记录的唯一证据）。
 - `js/config.js` 的管理员口令：不得新增、不得复制到其它文件；这是登记在案的已知债务（见 `CONTEXT.md` 第 5 节）。
 
-**把关**：前四条由 C1、C2 检查；"日志只增"目前**只能靠自觉**（C3 只管断言数），见 R7。
+**把关**：路径类由 C1、C2 检查；`dist/` 与源文件是否逐字节一致由 **C9** 检查（仅全量模式 `--all`；`dist/` 不入库，提交钩子跳过）；"日志只增"目前**只能靠自觉**（C3 只管断言数），见 R7。
 **由来**：第 7–8 周把口令写进 `js/config.js` 并提交（`525dffa`），之后才发现静态站的口令等于公开。
 
 ## R3 密钥与依赖的禁令
@@ -42,7 +43,7 @@ css/  js/  games/  docs/  tools/  assets/  scripts/  .githooks/
 
 同时满足三条才算完：
 
-1. `node scripts/check.mjs --all` 退出码为 0；
+1. `node scripts/check.mjs --all` 退出码为 0（或一键 `bash scripts/run_gate.sh`，它还会做密钥扫描并用无头浏览器跑两个测试页与健康检查）；
 2. `test-run.html` 标题为 `PASS`、`contract-test.html` 标题为 `CONTRACT:PASS`；
 3. 两个测试页的断言数只增不减。
 
