@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<title>CONTRACT</title>
+<style>
+  body { font-family: "Microsoft YaHei", monospace; padding: 16px; color: #333; }
+  h3 { font-size: 16px; margin-bottom: 8px; }
+  #res { white-space: pre-wrap; font-size: 13px; line-height: 1.6; background: #fffdf5; padding: 12px; border-radius: 8px; }
+  iframe { width: 900px; height: 520px; border: 1px solid #eee; margin-top: 12px; opacity: .6; }
+</style>
+</head>
+<body>
+<h3>契约测试 · 只依据 docs/api.md v1.8（第 1、2、4、5、6、7、8 节）</h3>
+<pre id="res">running</pre>
+<iframe id="app" src="index.html"></iframe>
+<script>
+/* 约定里的五个错误码与对应文案（docs/api.md 2.3） */
+const ERR_TEXT = {
+  "请填写游戏名称": "E_NAME_REQUIRED",
+  "请填写游戏链接": "E_URL_REQUIRED",
+  "链接格式不正确，请检查后重试": "E_URL_INVALID",
+  "这个游戏已经在乐园上啦～": "E_URL_DUPLICATE"
+};
+const FIELDS = ["id", "name", "url", "intro", "cover", "addedBy", "createdAt"];
+const out = [];
+const ok = (cond, msg) => out.push((cond ? "PASS " : "FAIL ") + msg);
+
+const frame = document.getElementById("app");
+frame.onload = async () => {
+  const w = frame.contentWindow;
+  const d = frame.contentDocument;
+  const backup = {
+    games: localStorage.getItem("naiwa_games_v1"),
+    stats: localStorage.getItem("naiwa_stats_v1"),
+    users: localStorage.getItem("naiwa_users_v1"),
+    session: localStorage.getItem("naiwa_session_v1"),
+    device: localStorage.getItem("naiwa_device_id"),
+    assistant: localStorage.getItem("naiwa_assistant_v1"),
+    obs: localStorage.getItem("naiwa_obs_v1")
+  };
+
+  try {
+    await new Promise(r => setTimeout(r, 300));
+    localStorage.removeItem("naiwa_games_v1");
+
+    /* --- 走真实入口：口令登录 → 导入一条 --- */
+    d.getElementById("pwdInput").value = w.NAIWA_CONFIG.adminPassword;
+    w.Admin.login();
+    d.getElementById("gameName").value = "契约测试";
+    d.getElementById("gameUrl").value = "contract.example.com/play";
+    d.getElementById("gameIntro").value = "仅用于契约测试";
+    w.Admin.saveGame();
+
+    const list = JSON.parse(localStorage.naiwa_games_v1 || "[]");
+    const g = list[0] || {};
+    const keys = Object.keys(g);
+
+    /* 1.1 字段齐全（逐个报，缺哪个说哪个） */
+    FIELDS.forEach(k => {
+      ok(k in g, `字段 ${k} 存在` + (k in g ? "" : ` —— 实际字段：${keys.join(",")}`));
+    });
+
+    /* 1.1 类型正确 */
+    const strOk = ["id", "name", "url", "intro", "cover", "addedBy"].every(k => typeof g[k] === "string");
+    const numOk = typeof g.createdAt === "number";
+    ok(strOk && numOk, "类型正确" + (strOk && numOk ? "" : ` —— 实际：${FIELDS.map(f => f + ":" + typeof g[f]).join(",")}`));
+
+    /* 1.1 取值合法 */
+    ok(g.addedBy === "admin", "addedBy 取值为 admin" + (g.addedBy === "admin" ? "" : ` —— 实际：${g.addedBy}`));
+    ok(/^https?:\/\//.test(g.url || ""), "url 以 http(s):// 开头" + (/^https?:\/\//.test(g.url || "") ? "" : ` —— 实际：${g.url}`));
+    ok((g.intro || "").length <= 60, "intro 不超过 60 字");
+
+    /* 2.3 失败种类必须属于约定里的五条 */
+    const seen = [];
+    const trigger = (fn) => { w.Admin.openAdd(); fn(); w.Admin.saveGame(); seen.push(d.getElementById("addErr").textContent.trim()); };
+    trigger(() => { d.getElementById("gameName").value = ""; d.getElementById("gameUrl").value = "contract.example.com/a"; });
+    trigger(() => { d.getElementById("gameName").value = "缺链接"; d.getElementById("gameUrl").value = ""; });
+    trigger(() => { d.getElementById("gameName").value = "坏链接"; d.getElementById("gameUrl").value = "abc def"; });
+    trigger(() => { d.getElementById("gameName").value = "重复"; d.getElementById("gameUrl").value = "https://contract.example.com/play"; });
+    const unknown = seen.filter(t => !ERR_TEXT[t]);
+    ok(unknown.length === 0, "失败文案都在约定内（四条）" + (unknown.length ? ` —— 出现约定外文案：${unknown.join("|")}` : ""));
+
+    /* 4. 排行与评分（v1.2 新增） */
+    w.Player.open(g);
+    w.Player.close();
+    w.Rank.rate(g.id, 8);
+    const st = (JSON.parse(localStorage.naiwa_stats_v1 || "{}"))[g.id] || {};
+    ok(typeof st.clicks === "number" && st.clicks >= 1, "4.1 clicks 为数字且 ≥1" + (st.clicks >= 1 ? "" : ` —— 实际：${st.clicks}`));
+    const vals = Object.values(st.ratings || {});
+    ok(vals.length > 0 && vals.every(v => v >= 2 && v <= 10 && v % 2 === 0), "4.1 ratings 取值在 2–10 的偶数分");
+    ok(w.Rank.ratingOf(g.id).avg === 8, "4.2 平均分按 sum/人数 计算（8 分 = 8.0）");
+
+    /* 5. 账号 9 位编码（v1.2 新增） */
+    d.getElementById("authUser").value = "契约用户";
+    d.getElementById("authPass").value = "pass1234";
+    d.getElementById("authPass2").value = "pass1234";
+    w.Auth.switchTab("register");
+    await w.Auth.submit();
+    const users = JSON.parse(localStorage.naiwa_users_v1 || "[]");
+    const me = users.find(u => u.name === "契约用户");
+    ok(!!me && /^\d{9}$/.test(me.code), "5. code 为 9 位数字");
+    ok(new Set(users.map(u => u.code)).size === users.length, "5. 编码在本机账号表内唯一");
+    w.Auth.logout();
+
+    /* 6. 本站自制小游戏（v1.5 起 5 款） */
+    const locals = w.Store.getGames().filter(g => g.local);
+    ok(locals.length === 5, "6. 自制游戏 5 款" + (locals.length === 5 ? "" : ` —— 实际：${locals.length}`));
+    ok(locals.every(g => g.local === true && !!g.category && /^games\/[a-z0-9]+\.html$/.test(g.url)),
+       "6. local / category / games 相对路径三项齐全");
+    const head = await Promise.all(locals.map(g =>
+      w.fetch(g.url, { method: "HEAD" }).then(r => r.ok).catch(() => false)));
+    ok(head.every(Boolean), "6. 五款页面均可访问" + (head.every(Boolean) ? "" : ` —— ${head.join(",")}`));
+
+    /* 7. AI 找游戏（v1.5 新增） */
+    ok(!!w.AI && typeof w.AI.ask === "function", "7. AI.ask 可调用");
+    const it = w.AI.parse("三分钟内、不费脑的");
+    ok(it.minutes === 5 && it.level === "easy", "7. 解析时长与难度（≤5 分钟 · 不费脑）");
+    ok(w.AI.parse("能离线玩的").offline === true, "7. 离线意图可识别");
+    await w.AI.ask("想玩纸牌");
+    const ids = [...d.querySelectorAll("#aiResults [data-ai-open]")].map(b => b.dataset.aiOpen);
+    const allIds = new Set(w.Store.getGames().map(g => g.id));
+    ok(ids.length > 0 && ids.every(id => allIds.has(id)), "7. 只推荐已收录条目（最多 3 条）");
+    ok(ids.length > 0 && ids.length <= 3 && ids[0] === "l5", "7. 玩法关键词命中蜘蛛纸牌");
+    ok(JSON.parse(localStorage.naiwa_assistant_v1 || "[]").length >= 1, "7. 每轮写入 naiwa_assistant_v1");
+
+    /* 8. 运行观测与健康检查（v1.7 新增） */
+    ok(!!w.Obs && typeof w.Obs.record === "function" && typeof w.Obs.summary === "function",
+       "8. 运行观测模块可调用");
+    w.Obs.record("contract.probe", 1.2, true);
+    const obs = w.Obs.summary();
+    ok(obs.total >= 1 && obs.byName["contract.probe"] && obs.byName["contract.probe"].count >= 1 &&
+       obs.byName["contract.probe"].avgMs === 1.2, "8. 观测摘要包含次数与平均耗时");
+    ok(w.Obs.list().every(r => typeof r.t === "number" && typeof r.name === "string" &&
+       typeof r.ms === "number" && typeof r.ok === "boolean"), "8. 观测记录字段为 {t,name,ms,ok}");
+  } catch (e) {
+    out.push("FAIL 异常：" + e.message);
+  }
+
+  /* 还原现场 */
+  const restore = (key, val) => { if (val === null) localStorage.removeItem(key); else localStorage.setItem(key, val); };
+  restore("naiwa_games_v1", backup.games);
+  restore("naiwa_stats_v1", backup.stats);
+  restore("naiwa_users_v1", backup.users);
+  restore("naiwa_session_v1", backup.session);
+  restore("naiwa_device_id", backup.device);
+  restore("naiwa_assistant_v1", backup.assistant);
+  restore("naiwa_obs_v1", backup.obs);
+  if (w && w.Auth) w.Auth.renderUser();
+  if (w && w.Admin) { w.Admin.isLogin = false; w.Admin.toggleAdminUI(false); }
+
+  const fails = out.filter(x => x.startsWith("FAIL")).length;
+  out.push(fails ? "" : "约定缺口：无（v1.8 第 1、2、4、5、6、7、8 节均已覆盖）");
+  document.getElementById("res").textContent = out.join("\n");
+  document.title = fails ? "CONTRACT:FAIL:" + fails : "CONTRACT:PASS";
+};
+</script>
+</body>
+</html>

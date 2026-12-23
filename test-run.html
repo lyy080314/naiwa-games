@@ -9,13 +9,28 @@ const out = [];
 const ok = (c, m) => out.push((c ? "PASS" : "FAIL") + " - " + m);
 
 const frame = document.getElementById("app");
+if (location.protocol === "file:") {
+  document.getElementById("res").textContent =
+    "离线双击模式下，浏览器禁止跨 file:// 访问 iframe 内容，本页无法运行断言。\n" +
+    "请在本目录执行：python -m http.server 8000\n" +
+    "然后访问：http://localhost:8000/test-run.html\n" +
+    "（游戏本身不受影响，直接双击 index.html 即可试玩。）";
+  document.title = "OFFLINE";
+  document.getElementById("app").remove();
+} else
 frame.onload = async () => {
   const w = frame.contentWindow;
   const d = frame.contentDocument;
   const backup = {
     games: localStorage.getItem("naiwa_games_v1"),
     pwd: localStorage.getItem("naiwa_admin_pwd"),
-    login: sessionStorage.getItem("naiwa_admin_login")
+    login: sessionStorage.getItem("naiwa_admin_login"),
+    stats: localStorage.getItem("naiwa_stats_v1"),
+    device: localStorage.getItem("naiwa_device_id"),
+    users: localStorage.getItem("naiwa_users_v1"),
+    session: localStorage.getItem("naiwa_session_v1"),
+    assistant: localStorage.getItem("naiwa_assistant_v1"),
+    obs: localStorage.getItem("naiwa_obs_v1")
   };
 
   try {
@@ -28,6 +43,12 @@ frame.onload = async () => {
     ok(!!d.querySelector(".topnav"), "顶部导航存在");
     ok(d.querySelectorAll(".feather").length >= 8, "飘落羽毛动画元素");
     ok(!!d.querySelector('button[title="全屏"]'), "试玩窗口含全屏按钮");
+
+    // 站点版本号：config.js 为唯一来源，页脚同步显示
+    const ver = (w.NAIWA_CONFIG && w.NAIWA_CONFIG.version) || "";
+    ok(/^\d+\.\d+\.\d+$/.test(ver), "站点版本号符合 主.次.修订 格式");
+    ok(d.getElementById("siteVersion").textContent === "v" + ver, "页脚显示配置中的版本号");
+    ok(!!w.Obs && typeof w.Obs.record === "function" && typeof w.Obs.summary === "function", "运行观测模块已加载");
 
     // 错误口令与空口令都必须被拦下（空口令是本轮修过的回归点）
     d.getElementById("pwdInput").value = "wrong-password";
@@ -88,6 +109,147 @@ frame.onload = async () => {
     chip.click();
     const totalAfter = d.querySelectorAll(".game-card").length;
     ok(totalAfter > 0 && totalAfter < totalBefore, "分类筛选生效");
+
+    // 实时排行：三个榜、点击计数、评分写入
+    ok(!!d.getElementById("rankSection"), "排行区块存在");
+    ok(d.querySelectorAll(".rank-tab").length === 3, "点击/评论/评分三个榜单 tab");
+    const firstGame = w.Store.getGames()[0];
+    w.Player.open(firstGame);
+    w.Player.close();
+    const stat = JSON.parse(localStorage.naiwa_stats_v1 || "{}")[firstGame.id] || {};
+    ok((stat.clicks || 0) >= 1, "开始游戏会累计点击");
+    const obsSum = w.Obs.summary();
+    ok(obsSum.total >= 1 && !!obsSum.byName["player.open"], "关键操作写入运行观测日志");
+    w.Rank.setTab("clicks");
+    ok(d.querySelectorAll("#rankList .rank-row").length > 0, "点击榜出现条目");
+    w.Rank.rate(firstGame.id, 8);
+    ok(w.Rank.ratingOf(firstGame.id).avg === 8, "评分写入并能算出平均分");
+    w.Rank.setTab("rating");
+    ok(d.querySelectorAll("#rankList .rank-row").length > 0, "评分榜出现条目");
+    w.Rank.setTab("clicks");
+
+    // 本站自制小游戏：5 款预设，页面在 games/ 下
+    const locals = w.Store.getGames().filter(g => g.local);
+    ok(locals.length === 5, "预设含 5 款本站自制游戏");
+    ok(locals.every(g => /^games\/[a-z0-9]+\.html$/.test(g.url)), "自制游戏 url 均为 games/ 相对路径");
+    ok(locals.every(g => !!g.category), "自制游戏都声明了分类");
+    // file:// 下浏览器禁止 fetch，改为校验相对路径；http(s) 下再做可达性探测
+    const offline = location.protocol === "file:";
+    const reach = [];
+    for (const g of locals) {
+      if (offline) { reach.push(/^games\/[a-z0-9]+\.html$/.test(g.url)); continue; }
+      try { reach.push((await w.fetch(g.url, { method: "HEAD" })).ok); }
+      catch (e) { reach.push(false); }
+    }
+    ok(reach.every(Boolean), offline ? "五个自制游戏页面路径正确（离线）" : "五个自制游戏页面均可访问");
+    if (!offline) {
+      try { ok((await w.fetch("health.html", { method: "HEAD" })).ok, "健康检查页面可访问"); }
+      catch (e) { ok(false, "健康检查页面可访问"); }
+    }
+    w.Player.open(locals[0]);
+    ok(d.getElementById("playFrame").getAttribute("src") === locals[0].url + "?v=" + ver,
+       "自制游戏按站内相对路径装载并带版本参数（避免旧缓存）");
+    w.Player.close();
+    w.Player.open(added);
+    ok(d.getElementById("playFrame").getAttribute("src") === added.url, "外链游戏地址保持原样，不追加版本参数");
+    w.Player.close();
+
+    // 角色封面：五款自制游戏都应指向本地 cover-*.jpg
+    ok(locals.every(g => /^assets\/img\/cover-[a-z0-9]+\.jpg$/.test(g.cover || "")),
+       "五款自制游戏使用奶蛙角色封面");
+
+    // AI 找游戏：面板、玩法检索、历史写入
+    ok(!!d.getElementById("aiFab") && !!d.getElementById("aiPanel") && !!w.AI, "AI 找游戏面板存在");
+    w.AI.toggle(true);
+    ok(!d.getElementById("aiPanel").classList.contains("hidden"), "AI 面板可打开");
+    await w.AI.ask("能离线玩的");
+    const aiIds = [...d.querySelectorAll("#aiResults [data-ai-open]")].map(b => b.dataset.aiOpen);
+    ok(aiIds.length > 0 && aiIds.every(id => locals.some(g => g.id === id)),
+       "AI 按「可离线」要求只推荐自制游戏");
+    await w.AI.ask("想玩纸牌");
+    const cardId = (d.querySelector("#aiResults [data-ai-open]") || {}).dataset;
+    ok(!!cardId && cardId.aiOpen === "l5", "AI 按玩法关键词把蜘蛛纸牌排到首位");
+    const hist = JSON.parse(localStorage.naiwa_assistant_v1 || "[]");
+    ok(Array.isArray(hist) && hist.length >= 2 && hist.every(t => Array.isArray(t.ids)),
+       "AI 每轮问答写入历史");
+    w.AI.render([{ x: { g: { id: "l1", name: '<img src=x onerror=1>', cover: "" }, local: true, minutes: 5 },
+                   r: { s: 1, why: ["<b>理由</b>"] } }]);
+    ok(d.getElementById("aiResults").innerHTML.indexOf("&lt;img") >= 0 &&
+       d.querySelector("#aiResults img[src=x]") === null,
+       "AI 推荐卡片对名称与理由做 HTML 转义");
+    w.AI.toggle(false);
+
+    // 账号查重与 9 位编码
+    d.getElementById("authUser").value = "查重用户";
+    d.getElementById("authPass").value = "pass1234";
+    d.getElementById("authPass2").value = "pass1234";
+    w.Auth.switchTab("register");
+    await w.Auth.submit();
+    const me = JSON.parse(localStorage.naiwa_users_v1 || "[]").find(u => u.name === "查重用户");
+    ok(!!me && /^\d{9}$/.test(me.code), "注册后分配 9 位编码");
+    await w.Auth.submit();
+    const usersNow = JSON.parse(localStorage.naiwa_users_v1 || "[]");
+    ok(usersNow.filter(u => u.name === "查重用户").length === 1, "同名账号不会被重复创建");
+    ok(d.getElementById("authErr").textContent.indexOf("已被占用") >= 0, "重名给出占用提示");
+    w.Auth.logout();
+    d.getElementById("authUser").value = me.code;
+    d.getElementById("authPass").value = "pass1234";
+    w.Auth.switchTab("login");
+    await w.Auth.submit();
+    ok(!!w.Auth.current() && w.Auth.current().code === me.code, "可用 9 位编码登录");
+    w.Auth.logout();
+
+    // 奶蛙扫雷：右键/长按插旗的手势去重（用事件序列驱动 iframe 内的扫雷页面）
+    const mine = locals.find(g => /minesweeper/.test(g.url));
+    const ms = document.createElement("iframe");
+    ms.style.cssText = "position:absolute;left:-9999px;width:900px;height:700px;border:0";
+    ms.src = mine.url;
+    document.body.appendChild(ms);
+    await new Promise(r => { ms.onload = r; setTimeout(r, 2500); });
+    const mw = ms.contentWindow, md = ms.contentDocument;
+    md.getElementById("startBtn").click();
+    const wait = n => new Promise(r => setTimeout(r, n));
+    const mcell = (r, c) => md.querySelector(`.cell[data-r="${r}"][data-c="${c}"]`);
+    const pd = (el, init) => el.dispatchEvent(new mw.PointerEvent("pointerdown",
+      Object.assign({ bubbles: true, cancelable: true, isPrimary: true }, init)));
+    const pu = (el, init) => el.dispatchEvent(new mw.PointerEvent("pointerup",
+      Object.assign({ bubbles: true, cancelable: true, isPrimary: true }, init)));
+    const cm = el => el.dispatchEvent(new mw.MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 }));
+    const leftNow = () => Number(md.getElementById("left").textContent);
+    const flagOf = (r, c) => mcell(r, c).classList.contains("flag");
+    const R = { button: 2, pointerType: "mouse" };
+    const T = { button: 0, pointerType: "touch" };
+    let base = leftNow();
+    pd(mcell(0, 0), R);
+    ok(flagOf(0, 0) && leftNow() === base - 1, "扫雷：鼠标右键按下立即插旗");
+    await wait(800);
+    pu(mcell(0, 0), R); cm(mcell(0, 0));
+    ok(flagOf(0, 0) && leftNow() === base - 1, "扫雷：右键按住较久后松开，contextmenu 不会把标记翻回去");
+    pd(mcell(0, 0), R); pu(mcell(0, 0), R); cm(mcell(0, 0));
+    ok(!flagOf(0, 0) && leftNow() === base, "扫雷：再次右键同一格可取消标记");
+    cm(mcell(0, 1)); pd(mcell(0, 1), R);
+    ok(flagOf(0, 1), "扫雷：contextmenu 先于 pointerdown 时也只翻转一次");
+    // 内嵌预览一次物理右键：先 pointerup+contextmenu，几毫秒后再补发 pointerdown→pointerup→第二次 contextmenu
+    cm(mcell(0, 4)); pd(mcell(0, 4), R); pu(mcell(0, 4), R); cm(mcell(0, 4));
+    ok(flagOf(0, 4), "扫雷：一次右键先来 contextmenu 再补整轮按键与第二次 contextmenu，仍只翻转一次");
+    cm(mcell(0, 4)); pd(mcell(0, 4), R); pu(mcell(0, 4), R); cm(mcell(0, 4));
+    ok(!flagOf(0, 4), "扫雷：同样的双 contextmenu 右键序列再次操作可取消标记");
+    base = leftNow();
+    pd(mcell(0, 2), R); pu(mcell(0, 2), R); cm(mcell(0, 2));
+    pd(mcell(0, 3), R); pu(mcell(0, 3), R); cm(mcell(0, 3));
+    ok(flagOf(0, 2) && flagOf(0, 3) && leftNow() === base - 2, "扫雷：连续快速右键两格都能标上");
+    pd(mcell(1, 1), T);
+    await wait(420);
+    ok(flagOf(1, 1), "扫雷：触屏长按 380ms 插入标记");
+    pu(mcell(1, 1), T);
+    ok(flagOf(1, 1) && !mcell(1, 1).classList.contains("open"), "扫雷：长按抬手后只保留标记，不误翻开");
+    cm(mcell(1, 1));
+    ok(flagOf(1, 1), "扫雷：长按之后的 contextmenu 不会二次翻转");
+    pd(mcell(7, 7), T);
+    await wait(60);
+    pu(mcell(7, 7), T);
+    ok(mcell(7, 7).classList.contains("open"), "扫雷：触屏轻点仍能正常翻开");
+    ms.remove();
   } catch (e) {
     out.push("FAIL - 异常: " + e.message);
   }
@@ -99,6 +261,19 @@ frame.onload = async () => {
   else localStorage.setItem("naiwa_admin_pwd", backup.pwd);
   if (backup.login === null) sessionStorage.removeItem("naiwa_admin_login");
   else sessionStorage.setItem("naiwa_admin_login", backup.login);
+  if (backup.stats === null) localStorage.removeItem("naiwa_stats_v1");
+  else localStorage.setItem("naiwa_stats_v1", backup.stats);
+  if (backup.device === null) localStorage.removeItem("naiwa_device_id");
+  else localStorage.setItem("naiwa_device_id", backup.device);
+  if (backup.users === null) localStorage.removeItem("naiwa_users_v1");
+  else localStorage.setItem("naiwa_users_v1", backup.users);
+  if (backup.session === null) localStorage.removeItem("naiwa_session_v1");
+  else localStorage.setItem("naiwa_session_v1", backup.session);
+  if (backup.assistant === null) localStorage.removeItem("naiwa_assistant_v1");
+  else localStorage.setItem("naiwa_assistant_v1", backup.assistant);
+  if (backup.obs === null) localStorage.removeItem("naiwa_obs_v1");
+  else localStorage.setItem("naiwa_obs_v1", backup.obs);
+  if (w && w.Auth) w.Auth.renderUser();
 
   const fails = out.filter(x => x.indexOf("FAIL") === 0).length;
   document.getElementById("res").textContent = out.join("\n");
