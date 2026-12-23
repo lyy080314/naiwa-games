@@ -36,7 +36,7 @@
 
 ### 1.3 站点版本号
 
-- 唯一来源：`js/config.js` 的 `NAIWA_CONFIG.version`，采用 `主.次.修订` 三段数字（当前 `2.0.2`）；改动页面功能或数据结构时递增。
+- 唯一来源：`js/config.js` 的 `NAIWA_CONFIG.version`，采用 `主.次.修订` 三段数字（当前 `2.0.3`）；改动页面功能或数据结构时递增。
 - 展示：首页页脚 `#siteVersion` 由 `js/main.js` 初始化时写入 `v<version>`，不在 HTML 里写死。
 - 防旧缓存：静态站改不了响应头（`python -m http.server` 不带 `Cache-Control`，浏览器会按 `Last-Modified` 做启发式缓存数小时），因此 `index.html` 里的 `css/style.css` 与 `js/*.js` 引用、以及首页打开自制游戏的 iframe 地址都追加 `?v=<version>`；发版时递增 `version` 即可让浏览器取到新文件。`game.url` 数据字段本身不带参数。
 - 测试：`test-run.html` 断言版本号格式合法、页脚文案与配置一致、自制游戏 iframe 地址带版本参数。
@@ -160,7 +160,7 @@
 约定：
 
 - **条目字段**：在 1.1 的七个字段之外，自制条目额外带 `local: true` 与非空 `category`；`url` 固定为 `games/<name>.html` 形式的**相对路径**（不加协议、不加前导 `/`），由 iframe 相对首页解析。
-- **装载与缓存**：`Player.open()` 对 `local: true` 的条目把 iframe 地址设为 `url + "?v=" + NAIWA_CONFIG.version`（如 `games/minesweeper.html?v=2.0.2`），`Player.reload()` 重新装载同一带参地址；`game.url` 字段与存储内容不变，外链条目原样装载、不追加参数。
+- **装载与缓存**：`Player.open()` 对 `local: true` 的条目把 iframe 地址设为 `url + "?v=" + NAIWA_CONFIG.version`（如 `games/minesweeper.html?v=2.0.3`），`Player.reload()` 重新装载同一带参地址；`game.url` 字段与存储内容不变，外链条目原样装载、不追加参数。
 - **自包含**：每个页面自带样式与脚本，不引用站内 `js/`、`css/`，不请求外部资源，可脱离首页单开新窗口运行。
 - **角色封面**：自制条目额外带 `cover: assets/img/cover-<game>.jpg`（960×460，奶蛙角色居中的渐变底图）；外链条目不带 `cover`，卡片回落到 `icon`，避免外链封面破图。
 - **交互**：指针与键盘双通道（`Space` / 方向键 / `WASD`）；首屏有「开始游戏」按钮，结束时显示本局得分、最高分与「再来一局」。

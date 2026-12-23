@@ -60,7 +60,7 @@ bash scripts/run_gate.sh
 - **运行环境与依赖**：零第三方依赖（纯静态，无 `package.json`）；本地预览只需 Python 3，自动化测试用 Node.js 与 Edge/Chrome。
 - **新建空目录独立启动**：只拷 `index.html`、`health.html`、`css/`、`js/`、`games/`、`assets/` 到新目录，在该目录执行 `python -m http.server 8000`，打开 `http://localhost:8000/` 能看到 47 张卡片并能打开任意自制游戏即通过。
 - **同步部署副本**：`dist/` 不入库，只放 `index.html`、`health.html`、`css/`、`js/`、`games/`、`assets/`，整体从源目录复制（不要只改其中几个文件），然后跑 `node scripts/check.mjs --all` 确认 C9 PASS。
-- **打标发布稳定版**：门禁全绿后提交，再 `git tag -a v2.0.2 -m "稳定版 v2.0.2"`；同步 `dist/` 后推送 `main`（GitHub Pages 从 `main` 根目录发布）。
+- **打标发布稳定版**：门禁全绿后提交，再 `git tag -a v2.0.3 -m "稳定版 v2.0.3"`；同步 `dist/` 后推送 `main`（GitHub Pages 从 `main` 根目录发布）。
 - **回滚**：`git tag -l` 找到上一个稳定标签，执行 `git checkout v2.0.2 -- index.html health.html css js games assets`（换成目标标签名），同步 `dist/`，重跑 `bash scripts/run_gate.sh` 并手动走一遍主路径；不要在 `dist/` 上直接改。
 
 ## 测试页
