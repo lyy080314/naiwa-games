@@ -11,7 +11,7 @@
 </style>
 </head>
 <body>
-<h3>契约测试 · 只依据 docs/api.md v1.8（第 1、2、4、5、6、7、8 节）</h3>
+<h3>契约测试 · 只依据 docs/api.md v1.9（第 1、2、4、5、6、7、8 节）</h3>
 <pre id="res">running</pre>
 <iframe id="app" src="index.html"></iframe>
 <script>
@@ -150,7 +150,7 @@ frame.onload = async () => {
   if (w && w.Admin) { w.Admin.isLogin = false; w.Admin.toggleAdminUI(false); }
 
   const fails = out.filter(x => x.startsWith("FAIL")).length;
-  out.push(fails ? "" : "约定缺口：无（v1.8 第 1、2、4、5、6、7、8 节均已覆盖）");
+  out.push(fails ? "" : "约定缺口：无（v1.9 第 1、2、4、5、6、7、8 节均已覆盖）");
   document.getElementById("res").textContent = out.join("\n");
   document.title = fails ? "CONTRACT:FAIL:" + fails : "CONTRACT:PASS";
 };

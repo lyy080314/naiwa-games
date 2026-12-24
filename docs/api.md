@@ -1,4 +1,4 @@
-# 玩转奶蛙 · 数据与接口约定 v1.8
+# 玩转奶蛙 · 数据与接口约定 v1.9
 
 > 对应实验 3「接口与数据实现」与实验 5「测试与外部能力」。第 1–3 节约定主路径：**管理员把一条外部游戏写进游戏集合，并在列表首项出现、刷新后仍在**；第 4、5 节补齐 v1.1 缺失的排行、评分与账号编码；第 6 节约定本站自制小游戏的落地方式；第 7 节约定「AI 找游戏」的检索口径；第 8 节约定运行观测与健康检查。
 > 约定形式为「页面提交 + 前端 Store 函数调用」，不涉及 HTTP 服务端。
@@ -20,6 +20,8 @@
 | `addedBy` | string | 系统写；取值 `admin` | 决定「管理员添加」角标与是否可删 |
 | `createdAt` | number | 系统写；毫秒时间戳 | 创建时间留档，当前不参与排序 |
 
+> 预设外链条目（`DEFAULT_GAMES` 中非 `local` 且非管理员导入的条目）可额外带 `newTab: true`：目标站点用 `X-Frame-Options` / CSP `frame-ancestors` 禁止内嵌时，`Player.open()` 不打开试玩弹窗，直接在新窗口打开 `url`，并照常累计一次点击、写一条 `player.open` 观测（meta 为 `external-newtab`）。管理员导入的条目不带该字段，仍走试玩弹窗 iframe。
+
 ### 1.2 其它键（不属主路径）
 
 | 键 | 位置 | 说明 |
@@ -36,7 +38,7 @@
 
 ### 1.3 站点版本号
 
-- 唯一来源：`js/config.js` 的 `NAIWA_CONFIG.version`，采用 `主.次.修订` 三段数字（当前 `2.0.3`）；改动页面功能或数据结构时递增。
+- 唯一来源：`js/config.js` 的 `NAIWA_CONFIG.version`，采用 `主.次.修订` 三段数字（当前 `2.0.4`）；改动页面功能或数据结构时递增。
 - 展示：首页页脚 `#siteVersion` 由 `js/main.js` 初始化时写入 `v<version>`，不在 HTML 里写死。
 - 防旧缓存：静态站改不了响应头（`python -m http.server` 不带 `Cache-Control`，浏览器会按 `Last-Modified` 做启发式缓存数小时），因此 `index.html` 里的 `css/style.css` 与 `js/*.js` 引用、以及首页打开自制游戏的 iframe 地址都追加 `?v=<version>`；发版时递增 `version` 即可让浏览器取到新文件。`game.url` 数据字段本身不带参数。
 - 测试：`test-run.html` 断言版本号格式合法、页脚文案与配置一致、自制游戏 iframe 地址带版本参数。
@@ -93,7 +95,7 @@
 ## 3. 约束总结
 
 - 校验顺序：名称 → 链接非空 → 链接格式 → 链接唯一。前一条不通过即返回，不继续。
-- `url` 唯一性比较基于规范化结果，`example.com/play` 与 `https://example.com/play` 视为同一条；已有条目（含预设）的 `url` 同样先规范化再比较，因此预设里 `https://naiwa-gugupeng.pages.dev` 这类无尾斜杠地址也能命中。
+- `url` 唯一性比较基于规范化结果，`example.com/play` 与 `https://example.com/play` 视为同一条；已有条目（含预设）的 `url` 同样先规范化再比较，因此预设里 `https://naiwa.me` 这类无尾斜杠地址也能命中。
 - 存储顺序即导入先后（旧 → 新）；列表渲染时管理员条目倒序置顶，所以最近导入的一条总在首项，预设条目排在其后。
 - 首项是否可见还取决于当前搜索词与分类筛选：验收时保持在「全部」且搜索框为空，否则新卡片可能被过滤掉。
 - 写入是整表覆盖（`JSON.stringify` 整个数组），非增量更新。
@@ -160,7 +162,8 @@
 约定：
 
 - **条目字段**：在 1.1 的七个字段之外，自制条目额外带 `local: true` 与非空 `category`；`url` 固定为 `games/<name>.html` 形式的**相对路径**（不加协议、不加前导 `/`），由 iframe 相对首页解析。
-- **装载与缓存**：`Player.open()` 对 `local: true` 的条目把 iframe 地址设为 `url + "?v=" + NAIWA_CONFIG.version`（如 `games/minesweeper.html?v=2.0.3`），`Player.reload()` 重新装载同一带参地址；`game.url` 字段与存储内容不变，外链条目原样装载、不追加参数。
+- **装载与缓存**：`Player.open()` 对 `local: true` 的条目把 iframe 地址设为 `url + "?v=" + NAIWA_CONFIG.version`（如 `games/minesweeper.html?v=2.0.4`），`Player.reload()` 重新装载同一带参地址；`game.url` 字段与存储内容不变，外链条目原样装载、不追加参数（`newTab: true` 的条目直接新窗口打开，见 1.1）。
+- **外链兜底**：外链 iframe 4 秒内未完成加载，或完成加载耗时不足 400ms（多为被 `X-Frame-Options` / CSP 拦截后立刻触发的错误页 `onload`），显示 `#embedWarn` 提示条并提供「在新窗口打开」按钮；`Player.openNewTab()` 始终打开当前 `url`。预设外链只收录直达游戏页面（不收录 milkyfrog.com 等聚合导航页），失效或停服的条目替换为可用的同题/同站游戏。
 - **自包含**：每个页面自带样式与脚本，不引用站内 `js/`、`css/`，不请求外部资源，可脱离首页单开新窗口运行。
 - **角色封面**：自制条目额外带 `cover: assets/img/cover-<game>.jpg`（960×460，奶蛙角色居中的渐变底图）；外链条目不带 `cover`，卡片回落到 `icon`，避免外链封面破图。
 - **交互**：指针与键盘双通道（`Space` / 方向键 / `WASD`）；首屏有「开始游戏」按钮，结束时显示本局得分、最高分与「再来一局」。
@@ -207,3 +210,4 @@
 | v1.6 | 2026-12-16 | 新增 1.3 节站点版本号：`NAIWA_CONFIG.version` 为唯一来源（当前 2.0.0），首页页脚只读展示，测试断言同步 |
 | v1.7 | 2026-12-16 | 新增第 8 节「运行观测与健康检查」：`js/obs.js` 记录 `naiwa_obs_v1`、`Obs.summary()` 摘要口径、`health.html` 的 200/503 判定；AI 推荐卡片补 HTML 转义；原第 8、9 节顺延为第 9、10 节 |
 | v1.8 | 2026-12-19 | 1.3 与第 6 节补充防旧缓存约定：站点版本号升至 2.0.2；扫雷右键在“先 contextmenu 再补发整轮按键/第二次 contextmenu”的内嵌预览事件序列下也只翻转一次，`index.html` 的样式与脚本引用、`Player.open()` 装载自制游戏的 iframe 地址追加 `?v=<version>`，`Player.reload()` 沿用带参地址；`game.url` 字段不变；扫雷右键/长按插旗改为按手势去重并补测试断言 |
+| v1.9 | 2026-12-24 | 预设外链改收直达游戏地址（移除聚合导航页与失效/停服链接，站点版本升至 2.0.4）；1.1 新增预设条目 `newTab: true` 约定（禁止内嵌的站点直接新窗口打开、照常计点击与观测）；第 6 节补外链兜底约定（4 秒超时或 <400ms 瞬时 `onload` 显示提示条与「在新窗口打开」按钮）；判重示例改用 `https://naiwa.me`；`test-run.html` 补外链体检断言 |
