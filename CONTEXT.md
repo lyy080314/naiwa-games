@@ -36,7 +36,7 @@
 | `naiwa_obs_v1` | 运行观测：最近 200 条关键操作 `{ t, name, ms, ok, meta }`（player.open / ai.ask / game.import / 全局错误） |
 
 - **版本号**：`js/config.js` 的 `NAIWA_CONFIG.version`（当前 `2.0.4`），页脚自动显示 `v2.0.4`。静态站改不了响应头（`python -m http.server` 无 `Cache-Control`，浏览器会启发式缓存旧文件数小时），所以 `index.html` 引用的 `css/style.css` 与 `js/*.js`、以及 `Player.open()` 装载自制游戏的 iframe 地址都带 `?v=<version>`；发版递增 `version` 才能让浏览器取到新文件。
-- **测试**：`test-run.html` 静态 62 处断言（在线路径实际运行 PASS 61 条，1 组离线/在线互斥判定只走一条）；`contract-test.html` 实际运行 PASS 29 条（静态 `ok(` 计数 23，循环内断言未计入）。两者都依据 `docs/api.md` v1.9，通过 iframe 加载真实首页，跑完还原 storage。
+- **测试**：`test-run.html` 静态 66 处断言（在线路径实际运行 PASS 65 条，1 组离线/在线互斥判定只走一条）；`contract-test.html` 实际运行 PASS 29 条（静态 `ok(` 计数 23，循环内断言未计入）。两者都依据 `docs/api.md` v1.9，通过 iframe 加载真实首页，跑完还原 storage。
 - **工具**：`tools/naiwa-stat.mjs` 只读统计工具，边界写在 `tools/policy.json`，调用记录追加到 `tools/calls.log`。
 - **质量门禁**：`scripts/check.mjs`（C1–C9 规则检查，其中 C9 在全量模式下核对 `dist/` 与源码一致；`--staged` 提交时跳过）+ `scripts/run_gate.sh`（串联规则检查、源码密钥扫描、无头浏览器跑 `test-run.html` / `contract-test.html` / `health.html`，失败即停）。
 
