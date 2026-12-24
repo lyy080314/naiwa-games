@@ -154,6 +154,30 @@ frame.onload = async () => {
     ok(d.getElementById("playFrame").getAttribute("src") === added.url, "外链游戏地址保持原样，不追加版本参数");
     w.Player.close();
 
+    // 外链体检（v2.0.4）：直达游戏地址、不再装聚合导航页、失效/停服/登录墙链接已替换
+    const extPresets = w.Store.getGames().filter(g => !g.local && g.addedBy === "preset");
+    ok(extPresets.length === 42, "预设外链 42 条齐全");
+    ok(extPresets.every(g => /^https:\/\//.test(g.url)), "预设外链均为 https 地址");
+    ok(!extPresets.some(g => /^https:\/\/milkyfrog\.com\/.+/.test(g.url)), "预设外链不指向 milkyfrog.com 聚合导航页");
+    ok(!extPresets.some(g => /naiwa\.world|naiwa-kuaipao\.pages\.dev|naiwa-gugupeng\.pages\.dev|milkyfrog\.com\/tiaoyitiao|bilibili\.com\/toy\/naiwa-badminton/.test(g.url)),
+       "失效、停服或带登录墙的外链已移除");
+    const newTabGames = extPresets.filter(g => g.newTab);
+    ok(newTabGames.length === 5 && newTabGames.every(g => /^https:\/\//.test(g.url)),
+       "5 条禁止内嵌的外链标记 newTab 直达新窗口");
+    const ntGame = newTabGames[0];
+    let ntOpened = "";
+    const origWindowOpen = w.open;
+    w.open = u => { ntOpened = u; return {}; };
+    w.Player.open(ntGame);
+    w.open = origWindowOpen;
+    ok(ntOpened === ntGame.url && d.getElementById("playModal").classList.contains("hidden"),
+       "newTab 外链直接新窗口打开，不弹出空白 iframe 弹窗");
+    ok(!!d.querySelector("#embedWarn button"), "禁嵌提示条带「在新窗口打开」按钮");
+    w.Player.open(added);
+    d.getElementById("playFrame").dispatchEvent(new Event("load"));
+    ok(!d.getElementById("embedWarn").classList.contains("hidden"), "外链瞬时 onload 按可能禁嵌处理并显示提示条");
+    w.Player.close();
+
     // 角色封面：五款自制游戏都应指向本地 cover-*.jpg
     ok(locals.every(g => /^assets\/img\/cover-[a-z0-9]+\.jpg$/.test(g.cover || "")),
        "五款自制游戏使用奶蛙角色封面");

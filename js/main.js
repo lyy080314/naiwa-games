@@ -8,52 +8,52 @@ const DEFAULT_GAMES = [
     desc: "背上小书包环游世界，一路邂逅奇妙风景与惊喜小彩蛋。" },
   { id: "g2",  name: "奶蛙矿工",     url: "https://66970010-boop.github.io/frog-miner",              cover: "assets/img/frog-side.jpg",   icon: "assets/img/icons/game2.png",
     desc: "戴上安全帽挥起小镐头，挖呀挖呀挖出闪闪发光的宝石。" },
-  { id: "g3",  name: "奶蛙档案",     url: "https://www.naiwa.world/#timeline",                       cover: "assets/img/frog-model.jpg",  icon: "assets/img/icons/game3.png",
-    desc: "翻开奶蛙成长时光机，按时间线重温每一个呱呱名场面。" },
+  { id: "g3",  name: "奶蛙跑酷",     url: "https://qwer54188g-spec.github.io/naiwa-parkour/public/", cover: "assets/img/frog-model.jpg",  icon: "assets/img/icons/game3.png",
+    desc: "左右滑动躲开障碍，一路狂奔吃金币，越跑越远。" },
 
   { id: "n1",  name: "奶蛙狂笑",     url: "https://milkyfrog.com/",                cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/n1.png",  desc: "点一下就捧腹狂笑，停不下来的魔性名场面。" },
-  { id: "n2",  name: "合成大奶蛙",   url: "https://milkyfrog.com/hecheng",         cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/n2.png",  desc: "两只小奶蛙碰一碰，越合越大蹦出巨蛙。" },
-  { id: "n3",  name: "奶蛙神跑",     url: "https://milkyfrog.com/shenpao",         cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/n3.png",  desc: "风一样的奶蛙，神级走位一路狂奔。" },
-  { id: "n4",  name: "奶蛙羽毛球",   url: "https://milkyfrog.com/yumaoqiu",        cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/n4.png",  desc: "挥拍对决，和奶蛙来一场羽毛球大战。" },
-  { id: "n5",  name: "奶蛙jump",     url: "https://milkyfrog.com/jump",            cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/n5.png",  desc: "一跳再一跳，踩准节奏向上蹦。" },
-  { id: "n6",  name: "奶蛙的小窝",   url: "https://milkyfrog.com/xiaowo",          cover: "assets/img/frog-cloud.jpg",  icon: "assets/img/icons/n6.png",  desc: "布置奶蛙温馨小窝，装扮专属空间。" },
-  { id: "n7",  name: "召唤神龙",     url: "https://milkyfrog.com/shenlong",        cover: "assets/img/frog-model.jpg",  icon: "assets/img/icons/n7.png",  desc: "集齐碎片召唤神龙，开启惊喜。" },
-  { id: "n8",  name: "奶蛙放屁",     url: "https://milkyfrog.com/fangpi",          cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/n8.png",  desc: "魔性放屁音效，笑到停不下来的恶搞。" },
-  { id: "n9",  name: "奶蛙贪吃蛙",   url: "https://milkyfrog.com/tanchiwa",        cover: "assets/img/frog-side.jpg",   icon: "assets/img/icons/n9.png",  desc: "张嘴吞豆豆，贪吃的奶蛙停不下嘴。" },
-  { id: "n10", name: "奶蛙跳一跳",   url: "https://milkyfrog.com/tiaoyitiao",      cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/n10.png", desc: "方块之间连续起跳，别掉下去。" },
-  { id: "n11", name: "奶蛙奶茶铺",   url: "https://milkyfrog.com/naicha",          cover: "assets/img/frog-hat.jpg",    icon: "assets/img/icons/n11.png", desc: "经营奶蛙奶茶铺，调出甜蜜一杯。" },
-  { id: "n12", name: "奶蛙挠痒",     url: "https://milkyfrog.com/naoyang",         cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/n12.png", desc: "挠挠痒痒，看奶蛙笑到打滚。" },
-  { id: "n13", name: "奶蛙2048",     url: "https://milkyfrog.com/nai2048",         cover: "assets/img/frog-model.jpg",  icon: "assets/img/icons/n13.png", desc: "经典2048，合出你的超级奶蛙。" },
-  { id: "n14", name: "合成小奶蛙",   url: "https://milkyfrog.com/xiaonaiwa",       cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/n14.png", desc: "萌系合成，凑出最矮萌的小奶蛙。" },
-  { id: "n15", name: "奶蛙爱洗澡",   url: "https://milkyfrog.com/xizao",           cover: "assets/img/frog-cloud.jpg",  icon: "assets/img/icons/n15.png", desc: "帮奶蛙泡泡浴，洗得香喷喷。" },
-  { id: "n16", name: "奶蛙踢馆",     url: "https://milkyfrog.com/tiguan",          cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/n16.png", desc: "踢馆挑战，勇闯各路高手。" },
-  { id: "n17", name: "奶蛙推奶块",   url: "https://milkyfrog.com/naidan",          cover: "assets/img/frog-side.jpg",   icon: "assets/img/icons/n17.png", desc: "推动奶块解谜，规划每一步。" },
-  { id: "n18", name: "俄罗斯奶块",   url: "https://milkyfrog.com/naikuai",         cover: "assets/img/frog-model.jpg",  icon: "assets/img/icons/n18.png", desc: "俄罗斯方块 × 奶块，经典新玩法。" },
-  { id: "n19", name: "奶蛙的奶块雨", url: "https://milkyfrog.com/naikuaiyu",       cover: "assets/img/frog-hat.jpg",    icon: "assets/img/icons/n19.png", desc: "奶块从天而降，接稳别堆满。" },
-  { id: "n20", name: "奶蛙打砖块",   url: "https://milkyfrog.com/dazhuankuai",     cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/n20.png", desc: "弹球打砖块，击穿层层奶砖。" },
-  { id: "n21", name: "抓奶蛙",       url: "https://milkyfrog.com/zhua",            cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/n21.png", desc: "眼疾手快，把奶蛙一个个抓回家。" },
-  { id: "n22", name: "勇者奶蛙传",   url: "https://milkyfrog.com/yongzhe",         cover: "assets/img/frog-cloud.jpg",  icon: "assets/img/icons/n22.png", desc: "勇者冒险，开启奶蛙的史诗旅程。" },
-  { id: "n23", name: "奶国物语",     url: "https://milkyfrog.com/naiguo",          cover: "assets/img/frog-model.jpg",  icon: "assets/img/icons/n23.png", desc: "经营奶国，书写你的蛙生物语。" },
-  { id: "n24", name: "奶蛙雷霆小队", url: "https://milkyfrog.com/leiting",         cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/n24.png", desc: "组队出击，雷霆万钧闯关卡。" },
-  { id: "n25", name: "奶蛙2048超级版", url: "https://milkyfrog.com/2048",          cover: "assets/img/frog-model.jpg",  icon: "assets/img/icons/n25.png", desc: "进阶版2048，更刺激更上头。" },
-  { id: "n26", name: "奶蛙五子棋",   url: "https://milkyfrog.com/wuziqi",          cover: "assets/img/frog-side.jpg",   icon: "assets/img/icons/n26.png", desc: "黑白对弈，和奶蛙五子连珠。" },
-  { id: "n27", name: "奶了个蛙",     url: "https://milkyfrog.com/nailegewa",       cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/n27.png", desc: "谐音玩梗，欢乐消遣小游戏。" },
-  { id: "n28", name: "奶蛙一跳",     url: "https://milkyfrog.com/tiao",            cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/n28.png", desc: "单键一跳，越跳越上瘾。" },
-  { id: "n29", name: "奶蛙颜色大挑战", url: "https://milkyfrog.com/yanse",         cover: "assets/img/frog-hat.jpg",    icon: "assets/img/icons/n29.png", desc: "辨色反应大挑战，眼力大比拼。" },
-  { id: "n30", name: "旅行奶蛙",     url: "https://milkyfrog.com/lvxing",         cover: "assets/img/frog-cloud.jpg",  icon: "assets/img/icons/n30.png", desc: "背上书包去旅行，收集沿途风景。" },
-  { id: "n31", name: "奶蛙快跑",     url: "https://milkyfrog.com/kuaipao",         cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/n31.png", desc: "躲避障碍全力冲刺，看谁跑得快。" },
-  { id: "n32", name: "奶蛙工厂",     url: "https://milkyfrog.com/gongchang",       cover: "assets/img/frog-side.jpg",   icon: "assets/img/icons/n32.png", desc: "开动奶蛙工厂，流水线造蛙。" },
-  { id: "n33", name: "奶蛙街舞",     url: "https://milkyfrog.com/jiewu",           cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/n33.png", desc: "戴耳机摇摆，秀最潮奶蛙街舞。" },
-  { id: "n34", name: "奶蛙消消乐",   url: "https://milkyfrog.com/xiaoxiaole",      cover: "assets/img/frog-hat.jpg",    icon: "assets/img/icons/n34.png", desc: "三三相连消除，越消越上头。" },
+  { id: "n2",  name: "合成大奶蛙",   url: "https://yhsome.github.io/BigNaiWa/v1/", cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/n2.png",  desc: "两只小奶蛙碰一碰，越合越大蹦出巨蛙。" },
+  { id: "n3",  name: "奶蛙神跑",     url: "https://naiwa.me",                      cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/n3.png",  desc: "风一样的奶蛙，神级走位一路狂奔。" },
+  { id: "n4",  name: "奶蛙羽毛球",   url: "https://www.bilibilitoy.com/toy/naiwa-badminton/index.html", cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/n4.png",  desc: "挥拍对决，和奶蛙来一场羽毛球大战。" },
+  { id: "n5",  name: "奶蛙jump",     url: "https://naiwai-jump.github.io/",        cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/n5.png",  desc: "一跳再一跳，踩准节奏向上蹦。" },
+  { id: "n6",  name: "奶蛙的小窝",   url: "https://naiwaxiaowu.pages.dev/", newTab: true, cover: "assets/img/frog-cloud.jpg",  icon: "assets/img/icons/n6.png",  desc: "布置奶蛙温馨小窝，装扮专属空间。" },
+  { id: "n7",  name: "召唤神龙",     url: "https://naiwa.games/",                  cover: "assets/img/frog-model.jpg",  icon: "assets/img/icons/n7.png",  desc: "集齐碎片召唤神龙，开启惊喜。" },
+  { id: "n8",  name: "奶蛙放屁",     url: "https://naiwa-fart.pages.dev/", newTab: true, cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/n8.png",  desc: "魔性放屁音效，笑到停不下来的恶搞。" },
+  { id: "n9",  name: "奶蛙贪吃蛙",   url: "https://milkyfrogs.toolsbox.vip/",      cover: "assets/img/frog-side.jpg",   icon: "assets/img/icons/n9.png",  desc: "张嘴吞豆豆，贪吃的奶蛙停不下嘴。" },
+  { id: "n10", name: "奶蛙跳一跳",   url: "https://naiba-jump.pages.dev/",         cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/n10.png", desc: "方块之间连续起跳，别掉下去。" },
+  { id: "n11", name: "奶蛙奶茶铺",   url: "https://naiwanaichadian.pages.dev/",    cover: "assets/img/frog-hat.jpg",    icon: "assets/img/icons/n11.png", desc: "经营奶蛙奶茶铺，调出甜蜜一杯。" },
+  { id: "n12", name: "奶蛙挠痒",     url: "https://naiwa.bocchi.website/",         cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/n12.png", desc: "挠挠痒痒，看奶蛙笑到打滚。" },
+  { id: "n13", name: "奶蛙2048",     url: "https://yhsome.github.io/Nai2048/",     cover: "assets/img/frog-model.jpg",  icon: "assets/img/icons/n13.png", desc: "经典2048，合出你的超级奶蛙。" },
+  { id: "n14", name: "合成小奶蛙",   url: "https://yhsome.github.io/SmallNaiWa/",  cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/n14.png", desc: "萌系合成，凑出最矮萌的小奶蛙。" },
+  { id: "n15", name: "奶蛙爱洗澡",   url: "https://milkfrog-bath.pages.dev/",      cover: "assets/img/frog-cloud.jpg",  icon: "assets/img/icons/n15.png", desc: "帮奶蛙泡泡浴，洗得香喷喷。" },
+  { id: "n16", name: "奶蛙踢馆",     url: "https://night-market-rumble-54328.app.workbuddy.host/", cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/n16.png", desc: "踢馆挑战，勇闯各路高手。" },
+  { id: "n17", name: "奶蛙推奶块",   url: "https://sparkly-macaron-5c86c7.netlify.app/", cover: "assets/img/frog-side.jpg",   icon: "assets/img/icons/n17.png", desc: "推动奶块解谜，规划每一步。" },
+  { id: "n18", name: "俄罗斯奶块",   url: "https://milkcubebycyanchan1eiann.netlify.app/", cover: "assets/img/frog-model.jpg",  icon: "assets/img/icons/n18.png", desc: "俄罗斯方块 × 奶块，经典新玩法。" },
+  { id: "n19", name: "奶蛙的奶块雨", url: "https://naiwa-milk-rain.pages.dev/",    cover: "assets/img/frog-hat.jpg",    icon: "assets/img/icons/n19.png", desc: "奶块从天而降，接稳别堆满。" },
+  { id: "n20", name: "奶蛙打砖块",   url: "https://niuniu513-ask.github.io/milky-breakout/?v=1deb2eb", cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/n20.png", desc: "弹球打砖块，击穿层层奶砖。" },
+  { id: "n21", name: "抓奶蛙",       url: "https://www.bilibili.com/toy/zhua-nai-wa/index.html", cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/n21.png", desc: "眼疾手快，把奶蛙一个个抓回家。" },
+  { id: "n22", name: "勇者奶蛙传",   url: "https://e.233ly.com/yDkGpm", newTab: true, cover: "assets/img/frog-cloud.jpg",  icon: "assets/img/icons/n22.png", desc: "勇者冒险，开启奶蛙的史诗旅程。" },
+  { id: "n23", name: "奶国物语",     url: "https://e.233ly.com/bn1yRe", newTab: true, cover: "assets/img/frog-model.jpg",  icon: "assets/img/icons/n23.png", desc: "经营奶国，书写你的蛙生物语。" },
+  { id: "n24", name: "奶蛙雷霆小队", url: "https://e.233ly.com/v65Ihd", newTab: true, cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/n24.png", desc: "组队出击，雷霆万钧闯关卡。" },
+  { id: "n25", name: "奶蛙2048超级版", url: "https://game.0z.hk/game/2048/",       cover: "assets/img/frog-model.jpg",  icon: "assets/img/icons/n25.png", desc: "进阶版2048，更刺激更上头。" },
+  { id: "n26", name: "奶蛙五子棋",   url: "https://wudibaolongzhanshi1234.github.io/1335689.giyhub.io/", cover: "assets/img/frog-side.jpg",   icon: "assets/img/icons/n26.png", desc: "黑白对弈，和奶蛙五子连珠。" },
+  { id: "n27", name: "奶了个蛙",     url: "https://junjunya2020.github.io/nailegewa/", cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/n27.png", desc: "谐音玩梗，欢乐消遣小游戏。" },
+  { id: "n28", name: "奶蛙一跳",     url: "https://naiwa-jump.pages.dev/",         cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/n28.png", desc: "单键一跳，越跳越上瘾。" },
+  { id: "n29", name: "奶蛙颜色大挑战", url: "https://milkyfrog.toolsbox.vip/",     cover: "assets/img/frog-hat.jpg",    icon: "assets/img/icons/n29.png", desc: "辨色反应大挑战，眼力大比拼。" },
+  { id: "n30", name: "旅行奶蛙",     url: "https://www.bilibili.com/toy/TravelMilkyFrog/index.html", cover: "assets/img/frog-cloud.jpg",  icon: "assets/img/icons/n30.png", desc: "背上书包去旅行，收集沿途风景。" },
+  { id: "n31", name: "奶蛙快跑",     url: "https://wslnrwm.github.io/milkfrog/",   cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/n31.png", desc: "躲避障碍全力冲刺，看谁跑得快。" },
+  { id: "n32", name: "奶蛙工厂",     url: "https://66970010-boop.github.io/frog-miner", cover: "assets/img/frog-side.jpg",   icon: "assets/img/icons/n32.png", desc: "开动奶蛙工厂，流水线造蛙。" },
+  { id: "n33", name: "奶蛙街舞",     url: "https://nailong-dance.pages.dev/",      cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/n33.png", desc: "戴耳机摇摆，秀最潮奶蛙街舞。" },
+  { id: "n34", name: "奶蛙消消乐",   url: "https://chenckx0614.github.io/naiwaxxl/", cover: "assets/img/frog-hat.jpg",    icon: "assets/img/icons/n34.png", desc: "三三相连消除，越消越上头。" },
 
-  { id: "g5",  name: "奶蛙街舞",     url: "https://nailong-dance.pages.dev",                         cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/game5.png",
+  { id: "g5",  name: "奶蛙街舞",     url: "https://nailong-dance.pages.dev/",                        cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/game5.png",
     desc: "戴上耳机摇摆起来，跟着节奏秀一段最潮的奶蛙街舞。" },
-  { id: "g6",  name: "合成大奶蛙",   url: "https://yhsome.github.io/BigNaiWa/",                      cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/game6.png",
+  { id: "g6",  name: "合成大奶蛙",   url: "https://yhsome.github.io/BigNaiWa/v1/",                   cover: "assets/img/frog-laugh.jpg",  icon: "assets/img/icons/game6.png",
     desc: "两只小奶蛙碰一碰越合越大，最后蹦出超级巨蛙。" },
-  { id: "g7",  name: "奶蛙快跑",     url: "https://naiwa-kuaipao.pages.dev/?v",                      cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/icon-run.svg",
+  { id: "g7",  name: "奶蛙快跑",     url: "https://naiwa-running.github.io/",                        cover: "assets/img/frog-stand.jpg",  icon: "assets/img/icons/icon-run.svg",
     desc: "前方有障碍！操控奶蛙一路狂奔，比谁跑得更快更稳。" },
-  { id: "g8",  name: "奶蛙鼓鼓碰",   url: "https://naiwa-gugupeng.pages.dev",                        cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/icon-drum.svg",
-    desc: "敲起小鼓咚咚咚，让奶蛙在节奏碰撞中嗨翻全场。" },
+  { id: "g8",  name: "奶蛙吃奶蛙",   url: "https://wangc566.github.io/naiwa/",                       cover: "assets/img/frog-dance.jpg",  icon: "assets/img/icons/icon-drum.svg",
+    desc: "大鱼吃小鱼：体型比对方大就能一口吞掉，越吃越大。" },
   { id: "g9",  name: "奶蛙消消乐",   url: "https://chenckx0614.github.io/naiwaxxl/",                 cover: "assets/img/frog-hat.jpg",    icon: "assets/img/icons/game9.png",
     desc: "三个相连的奶蛙一起消失，消得越多分数越高越上头。" },
 
@@ -302,29 +302,69 @@ const Player = {
   currentUrl: "",
   currentSrc: "",
   _loaded: false,
+  _external: false,
+  _warned: false,
   _loadTimer: null,
+  _token: 0,
 
   open(game) {
     const _t0 = window.Obs ? Obs.now() : 0;
+    if (game.newTab) {
+      // 目标站禁止内嵌（X-Frame-Options / CSP frame-ancestors）：直接新窗口打开，仍计点击与观测
+      this.currentUrl = game.url;
+      this.currentSrc = game.url;
+      const win = window.open(game.url, "_blank");
+      toast(win ? `已在新窗口打开《${game.name}》` : "新窗口被浏览器拦截，请允许弹窗后再试");
+      if (window.Rank) Rank.bumpClick(game.id);
+      if (window.Obs) Obs.record("player.open", Obs.now() - _t0, true, "external-newtab");
+      return;
+    }
     $("playTitle").textContent = game.name + " 🐸";
     this.currentUrl = game.url;
     this.currentSrc = game.local ? versionedUrl(game.url) : game.url;
-    $("embedWarn").classList.add("hidden");
-    const frame = $("playFrame");
-    this._loaded = false;
-    frame.onload = () => { this._loaded = true; };
-    frame.src = this.currentSrc;
+    this._external = !game.local;
+    this._watch();
+    $("playFrame").src = this.currentSrc;
     $("playModal").classList.remove("hidden");
     document.body.style.overflow = "hidden";
     if (window.Rank) Rank.bumpClick(game.id);   // 点击榜计数（rank.js 未加载时跳过）
     if (window.Obs) Obs.record("player.open", Obs.now() - _t0, true, game.local ? "local" : "external");
-    clearTimeout(this._loadTimer);
-    this._loadTimer = setTimeout(() => {
-      if (!this._loaded) $("embedWarn").classList.remove("hidden");
-    }, 4000);
   },
 
-  reload() { $("playFrame").src = this.currentSrc || this.currentUrl; },
+  // 外链 iframe 兜底：4 秒未加载完，或不足 400ms 就触发 onload（被 XFO/CSP 拦截时浏览器仍会立刻
+  // 触发 onload 并显示内部错误页，靠耗时过短识别），都显示提示条与「在新窗口打开」按钮。
+  _watch() {
+    const token = ++this._token;
+    const frame = $("playFrame");
+    const now = () => (window.performance && performance.now) ? performance.now() : Date.now();
+    const startedAt = now();
+    this._loaded = false;
+    this._warned = false;
+    clearTimeout(this._loadTimer);
+    $("embedWarn").classList.add("hidden");
+    frame.onload = () => {
+      if (this._token !== token) return;
+      if (this._external && now() - startedAt < 400) {
+        this._warned = true;
+        $("embedWarn").classList.remove("hidden");
+        return;
+      }
+      this._loaded = true;
+      if (this._warned) $("embedWarn").classList.add("hidden");
+    };
+    if (this._external) {
+      this._loadTimer = setTimeout(() => {
+        if (this._token !== token || this._loaded) return;
+        this._warned = true;
+        $("embedWarn").classList.remove("hidden");
+      }, 4000);
+    }
+  },
+
+  reload() {
+    this._watch();
+    $("playFrame").src = this.currentSrc || this.currentUrl;
+  },
 
   fullscreen() {
     const el = document.querySelector(".modal-play");
@@ -341,11 +381,14 @@ const Player = {
   openNewTab() { window.open(this.currentUrl, "_blank"); },
 
   close() {
+    ++this._token;
     clearTimeout(this._loadTimer);
     if (document.fullscreenElement && document.exitFullscreen) {
       document.exitFullscreen().catch(() => {});
     }
-    $("playFrame").src = "about:blank";
+    const frame = $("playFrame");
+    frame.onload = null;
+    frame.src = "about:blank";
     $("playModal").classList.add("hidden");
     $("embedWarn").classList.add("hidden");
     document.body.style.overflow = "";

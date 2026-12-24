@@ -507,10 +507,17 @@ body { padding-top: 62px; }
 
 /* ============ 禁止嵌入提示 ============ */
 .embed-warn {
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
   background: #fff3cd; color: #8a6d1e; font-size: 13px;
   padding: 8px 14px; text-align: center;
   border-bottom: 1px solid #f0e0a0;
 }
+.embed-warn button {
+  border: none; border-radius: 999px; padding: 5px 14px;
+  background: var(--yellow-deep); color: #fff; font-size: 13px; font-weight: bold;
+  cursor: pointer; box-shadow: 0 2px 0 #c98f00;
+}
+.embed-warn button:active { transform: translateY(2px); box-shadow: none; }
 
 @media (max-width: 720px) {
   .filter-row { margin-top: 0; }
